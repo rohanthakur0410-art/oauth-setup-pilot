@@ -20,17 +20,17 @@
     {
       "title": "Register as a developer and create the app",
       "detail": "Creating an app requires a registered developer account. In the developer console, create the app and select one or more use cases; each use case automatically adds the permissions, features and products it needs, and incompatible use cases are greyed out. You receive the App ID and App Secret used for authentication and token generation.",
-      "source": "https://developers.facebook.com/docs/development/create-an-app"
+      "source": "https://developers.facebook.com/documentation/development/create-an-app"
     },
     {
       "title": "Customize the use cases in the dashboard",
       "detail": "Each use case has required permissions that cannot be removed and optional permissions you can add or remove during development; only add what the app needs. If the app will access data you do not own or manage, connect it to a business portfolio.",
-      "source": "https://developers.facebook.com/docs/development/create-an-app"
+      "source": "https://developers.facebook.com/documentation/development/create-an-app"
     },
     {
       "title": "Develop against users who have a role on the app",
       "detail": "Unapproved permissions can only be requested from users who have a role on the app, so development and testing happen with role users. App Review is not required while the app is only used by them.",
-      "source": "https://developers.facebook.com/docs/app-review"
+      "source": "https://developers.facebook.com/documentation/resp-plat-initiatives/individual-processes/app-review"
     },
     {
       "title": "Make a successful API call with each permission",
@@ -45,7 +45,7 @@
     {
       "title": "Submit, then go live after approval",
       "detail": "Submit for review and accept the Platform Onboarding Terms; a decision is documented within a week. Only after the required permissions and features are approved, and business verification is completed where required, switch the app to Live mode from Publish > Go live; switching early leaves unapproved permissions inactive even for role users and exposes Development-mode test data.",
-      "source": "https://developers.facebook.com/docs/development/release"
+      "source": "https://developers.facebook.com/documentation/development/release"
     }
   ],
   "requirements": [
@@ -84,7 +84,8 @@
     "How long business verification takes when prompted; the fetched docs describe the step but no timeline for it.",
     "Whether the documented 'decision within a week' holds under heavy submission volume; it is the only timeframe Meta states in the fetched docs.",
     "Whether data handling questions add review time; they are evaluated immediately per the docs, but their effect on the overall decision window is not stated.",
-    "The access levels documentation page (standard vs advanced access details) could not be fetched unauthenticated, so access-level specifics beyond the submission walkthrough are unverified."
+    "The access levels documentation page (standard vs advanced access details) could not be fetched unauthenticated, so access-level specifics beyond the submission walkthrough are unverified.",
+    "Meta's developer docs moved from developers.facebook.com/docs/... to /documentation/... paths (301 redirects observed 2026-11-29); cited URLs were updated to the canonical targets where the claims were re-verified on the new pages. The submission-guide citation still uses the old path - it redirects to the same walkthrough document, but its individual claims were not re-verified on the new page."
   ],
   "agent_can_do": [
     "Implement the Facebook Login OAuth flow against the app's use cases and permissions",
@@ -102,17 +103,17 @@
   "evidence": [
     {
       "claim": "Creating a Meta app is self-serve after registering as a developer: select use cases in the console and receive an App ID and App Secret; use cases auto-add the permissions, features and products they need, and incompatible use cases are greyed out.",
-      "source": "https://developers.facebook.com/docs/development/create-an-app",
+      "source": "https://developers.facebook.com/documentation/development/create-an-app",
       "status": "docs-supported"
     },
     {
       "claim": "Each use case has required permissions that cannot be removed plus optional permissions that can be added or removed during development; apps accessing data they do not own or manage must be connected to a business portfolio.",
-      "source": "https://developers.facebook.com/docs/development/create-an-app",
+      "source": "https://developers.facebook.com/documentation/development/create-an-app",
       "status": "docs-supported"
     },
     {
       "claim": "App Review is required if the app will be used by anyone without a role on the app or a role in a business that has claimed it; unapproved permissions can only be requested from users with a role on the app, and unapproved features are only active for them.",
-      "source": "https://developers.facebook.com/docs/app-review",
+      "source": "https://developers.facebook.com/documentation/resp-plat-initiatives/individual-processes/app-review",
       "status": "docs-supported"
     },
     {
@@ -137,7 +138,7 @@
     },
     {
       "claim": "Publishing means making the app available to accounts without a role on it (Publish > Go live to Live mode); Live mode should only happen after all required permissions and features are approved and business verification is complete, because Live mode restricts even role users to approved permissions and exposes Development-mode test data.",
-      "source": "https://developers.facebook.com/docs/development/release",
+      "source": "https://developers.facebook.com/documentation/development/release",
       "status": "docs-supported"
     },
     {
