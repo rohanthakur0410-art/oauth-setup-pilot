@@ -59,6 +59,7 @@ python3 scripts/check_sources.py   # liveness-checks every evidence URL in the l
 - Slack's review is only triggered by Marketplace submission, but Slack states commercial distribution *requires* Marketplace submission - so "skip the review" is not a real distribution strategy.
 - GitHub and Google consoles are fully login-gated (observed via unauthenticated 302 redirects); no part of registration can be inspected without an account.
 - Google's brand-verification result expires after 7 days if you don't publish - a trap for teams who verify early.
+- Meta's developer docs moved from developers.facebook.com/docs/... to /documentation/... paths and Salesforce's docs moved from atlas.en-us paths to /docs/platform/... - both 301-redirect, and the library now cites the canonical targets where the claims were re-verified on the new pages (observed 2026-11-29). Several official sites (Meta, Salesforce, LinkedIn, Discord support, GitLab) answer datacenter HTTP clients with 400/403 while serving real browsers normally, so scripts/check_sources.py now reports those as REFUSED for a manual browser check instead of failing the run.
 
 ## Security notes
 
