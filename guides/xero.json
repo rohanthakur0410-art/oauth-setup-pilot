@@ -1,0 +1,161 @@
+{
+  "slug": "xero",
+  "app_name": "Xero",
+  "website": "https://www.xero.com",
+  "developer_console": "https://developer.xero.com/app/manage/",
+  "difficulty": "easy",
+  "difficulty_reason": "Registration is one self-serve flow in the developer portal (free Xero account, add an OAuth 2.0 application, receive a client id and secret) with standard authorization-code and PKCE flows and an OIDC discovery document. The hard part is commercial, not technical: connection caps, paid tiers, and a certification review arrive as the app grows.",
+  "setup_time": "unknown - app creation is self-serve and credentials are issued in the portal, but Xero documents no timeline for the certification review that gates the higher tiers",
+  "approval": {
+    "required": false,
+    "requirement": "conditional",
+    "kind": "Creating an OAuth 2.0 app is self-serve with no review: every new app lands on the free Starter tier. The gates arrive with growth - a 6th connection requires payment details (Core tier), and moving beyond 50 connections requires passing Xero's certification review (Plus tier), with initial and annual security assessments at Advanced. Listing on the Xero App Store requires the Plus tier or higher.",
+    "wait": "Xero documents no timeline for the certification review; the FAQ entry on the process only links to the certification documentation.",
+    "notes": "Two independent caps bind early growth. App-side: Starter allows 5 connections free, Core ($35 AUD/month) allows 50, Plus ($245 AUD/month, certification required) allows 1,000, Advanced ($1,445 AUD/month, certification plus initial and annual security assessments) allows 10,000, and Enterprise is unlimited at quoted pricing. Org-side: each Xero organisation can connect at most 2 uncertified apps, so an early customer can be blocked by their own org's limit even while the app is within its tier. Certification reviews the real integration against documented checkpoints (connection lifecycle, branding, scopes, error handling, data integrity, mapping, taxes) and on passing the app is upgraded to the Plus tier.",
+    "wait_basis": "unknown",
+    "wait_short": "creation self-serve; certification review timeline undocumented"
+  },
+  "summary": "Registering a Xero OAuth 2.0 app is self-serve: sign up for a free Xero account, enable the demo company, add the app in the developer portal, and you get a client id and secret - no review at creation. The catch is commercial, not technical. Every app starts on the free Starter tier capped at 5 connections; adding a 6th requires a card on file (Core, $35 AUD/month, 50 connections); growth past that requires passing Xero's certification review (Plus, $245 AUD/month, 1,000 connections), and Advanced ($1,445 AUD/month, 10,000 connections) adds initial and annual security assessments. Separately, each Xero organisation can connect at most 2 uncertified apps, so early customers can hit their own org's cap. On the wire: access tokens last 30 minutes, refresh tokens rotate (offline_access gives 60-day refresh validity and is required for certification), native apps must use PKCE, and apps created since 2 March 2026 must use the new granular scopes.",
+  "steps": [
+    {
+      "title": "Sign up and set up a free development environment",
+      "detail": "Sign up for a free Xero account, then enable the Xero demo company - the recommended way to develop and test at no cost. The Xero API has no API-key authentication: OAuth 2.0 is required for all new integrations (OAuth 1.0a is being deprecated), and registering an app is how you get a client id and client secret.",
+      "source": "https://developer.xero.com/faq/getting-started"
+    },
+    {
+      "title": "Create the OAuth 2.0 app in the developer portal",
+      "detail": "Add your OAuth 2.0 application in the developer portal (you will be prompted to log in to Xero first). Registration yields the client id and client secret with no review. Register absolute redirect URIs - wildcards are not supported (RFC 6749 section 3.1.2) - and an app can have up to 50 of them.",
+      "source": "https://developer.xero.com/documentation/getting-started-guide/"
+    },
+    {
+      "title": "Choose the flow and connect",
+      "detail": "Web server apps use the authorization code flow with a securely stored client secret; native (desktop and mobile) apps connecting directly to the API are required to use PKCE, which creates a per-request code verifier. Xero publishes an OpenID Connect discovery document at https://identity.xero.com/.well-known/openid-configuration to simplify client setup.",
+      "source": "https://developer.xero.com/documentation/guides/oauth2/overview/"
+    },
+    {
+      "title": "Plan for 30-minute tokens and rotating refresh tokens",
+      "detail": "All Xero access tokens expire after 30 minutes. Request the offline_access scope to get refresh tokens: each refresh token can request new access tokens for 60 days, and every time an access token is issued a new refresh token is issued with it, so the client must persist the newest pair. offline_access is a requirement for certification.",
+      "source": "https://developer.xero.com/documentation/xero-app-store/app-partner-guides/certification-checkpoints"
+    },
+    {
+      "title": "Understand the tier ladder before your 6th connection",
+      "detail": "New apps default to the Starter tier: free, 5 connections maximum, 1,000 API calls per day per org. Adding a 6th connection requires payment details, which moves the app to Core ($35 AUD/month, 50 connections, 5,000 calls per day per org). Plus ($245 AUD/month, 1,000 connections) requires app certification; Advanced ($1,445 AUD/month, 10,000 connections) adds an initial and annual security assessment; Enterprise is unlimited with quoted pricing. Tiers also meter API data egress (Core: 10 GB/month, then $2.40 AUD/GB overage).",
+      "source": "https://developer.xero.com/pricing"
+    },
+    {
+      "title": "Prepare for certification if you scale",
+      "detail": "Certification reviews the integration against documented checkpoints: a self-serve connection setup page that shows tenant name and status and supports disconnection via DELETE on the connections endpoint (never rely on token expiry to disconnect), branding that cannot include the word 'Xero', an app-launcher login URL, minimal scopes (granular scopes for apps created on or after 2 March 2026), surfaced error handling, data integrity, account/payment mapping, and tax handling. Once certified the app is upgraded to the Plus tier, and Xero App Store listing requires Plus or higher.",
+      "source": "https://developer.xero.com/documentation/xero-app-store/app-partner-guides/certification-checkpoints"
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "The Xero API has no API-key authentication; OAuth 2.0 is required for all new integrations (OAuth 1.0a is being deprecated), and registering an app yields a client id and client secret.",
+      "source": "https://developer.xero.com/faq/getting-started",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Getting started is self-serve: sign up for a free Xero account, enable the Xero demo company, and add an OAuth 2.0 application in the developer portal (login required); development against the demo company incurs no cost.",
+      "source": "https://developer.xero.com/documentation/getting-started-guide/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "New apps default to the Starter tier (free, 5 connections maximum); adding a 6th connection requires payment details, moving the app to Core ($35 AUD/month, 50 connections); Plus ($245 AUD/month, 1,000 connections) requires app certification; Advanced ($1,445 AUD/month, 10,000 connections) adds initial and annual security assessments; Enterprise is unlimited, price on application.",
+      "source": "https://developer.xero.com/pricing",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Xero App Store listing requires the Plus tier or higher, and once an app is certified it is upgraded to the Plus tier.",
+      "source": "https://developer.xero.com/documentation/xero-app-store/app-partner-guides/certification-checkpoints",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "A Xero organisation can connect at most 2 uncertified apps; Custom Connection subscriptions do not count against that uncertified app limit.",
+      "source": "https://developer.xero.com/faq/custom-integration",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "All Xero access tokens expire after 30 minutes; with the offline_access scope (required for certification) a refresh token can request new access tokens for 60 days, and a new refresh token is issued with every access token.",
+      "source": "https://developer.xero.com/documentation/xero-app-store/app-partner-guides/certification-checkpoints",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Native (desktop and mobile) apps connecting directly to the API are required to use PKCE; Xero publishes an OpenID Connect discovery document at https://identity.xero.com/.well-known/openid-configuration.",
+      "source": "https://developer.xero.com/documentation/guides/oauth2/overview/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Wildcards are not supported in redirect URIs (they must be absolute per RFC 6749 section 3.1.2), and an app can register up to 50 redirect URIs.",
+      "source": "https://developer.xero.com/faq",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Apps created on or after 2 March 2026 must use the new granular scopes; apps created before then can keep broad scopes during migration but must move to granular scopes by September 2027.",
+      "source": "https://developer.xero.com/documentation/xero-app-store/app-partner-guides/certification-checkpoints",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "From 2 March 2026 Xero's commercial tiering replaced the revenue-share model, and the updated platform terms prohibit using data obtained through Xero's APIs to train AI or machine learning models.",
+      "source": "https://developer.xero.com/faq",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The developer portal's app-management page serves a client-side application shell to unauthenticated requests (HTTP 200 with no server-side redirect; sign-in is enforced inside the app) - observed 2026-11-30.",
+      "source": "https://developer.xero.com/app/manage/",
+      "status": "tested"
+    }
+  ],
+  "requirements": [
+    "A free Xero account, with the demo company enabled for no-cost development",
+    "An OAuth 2.0 app registered in the developer portal (client id and secret; OAuth 1.0a is deprecated for new integrations)",
+    "Absolute redirect URIs (no wildcards; up to 50 per app) and PKCE for native apps",
+    "A payment method the moment a 6th connection is needed, and certification for the Plus tier and above"
+  ],
+  "human_must_do": [
+    "Own the Xero account, create the app in the portal, and choose the initial scope set",
+    "Enter payment details when moving past the Starter tier and own the tier/pricing strategy",
+    "Drive the certification review - Xero reviews the real integration's behaviour, not a form",
+    "Decide whether to list on the Xero App Store (requires Plus tier or higher)"
+  ],
+  "agent_can_do": [
+    "Implement the authorization-code and PKCE flows against the OIDC discovery document",
+    "Handle 30-minute access tokens with rotating refresh tokens: persist the newest pair on every issue",
+    "Map expected growth to the tier ladder and flag the 5-connection Starter cap and the org-side 2-uncertified-app limit before users hit them",
+    "Prepare certification readiness: minimal granular scopes, connection/disconnection UX on the connections endpoint, surfaced error handling"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The 6th customer cannot connect their organisation.",
+      "solution": "The Starter tier caps at 5 connections. Add payment details in the developer portal to move to Core ($35 AUD/month, 50 connections); the cap, not the customer, is the blocker."
+    },
+    {
+      "problem": "A customer's organisation refuses to connect even though the app is within its tier.",
+      "solution": "Each Xero organisation can connect at most 2 uncertified apps. The customer must disconnect one, use a Custom Connection (only existing ones - new Custom Connection apps cannot be created from 1 December 2026), or wait for the app to be certified."
+    },
+    {
+      "problem": "API calls start failing about 30 minutes after authorization.",
+      "solution": "Access tokens expire after 30 minutes by design. Request offline_access and refresh: every issue rotates both tokens, so persist the newest refresh token (usable for 60 days) and never reuse the old one."
+    },
+    {
+      "problem": "Certification is held up over scopes.",
+      "solution": "Request only the minimal scopes the integration uses and be ready to explain them; apps created on or after 2 March 2026 must use granular scopes, and mixed broad/granular sets need justification during review."
+    }
+  ],
+  "nuances": [
+    "The gate is growth, not registration: Xero monetizes distribution through tiered connection caps and certification, so the review burden arrives at exactly the moment the integration starts working.",
+    "Two caps stack: the app-side tier cap (5 free) and the org-side limit of 2 uncertified apps per organisation - an early customer can be blocked by either, independently.",
+    "The 2026 platform terms prohibit using Xero API data to train AI or machine learning models - directly relevant to anyone building an AI agent over accounting data.",
+    "Custom Connections (client-credentials machine-to-machine integrations) sunset for new apps: from 1 December 2026 no new Custom Connection apps or subscriptions can be created, though existing ones keep working.",
+    "Refresh tokens rotate with every access-token issue and offline_access is mandatory for certification, so token storage must be solid before the review, not after.",
+    "The app name cannot include the word 'Xero' (branding checkpoint), and certification expects a self-serve disconnect that calls DELETE on the connections endpoint - expiring tokens is not disconnection.",
+    "Starter is genuinely usable for development: the demo company is free, 5 connections cover early pilots, and egress metering only starts at Core."
+  ],
+  "uncertainties": [
+    "Xero documents no timeline for the certification review; the FAQ entry on the process only links to the certification documentation, so the wait is unknown.",
+    "Enterprise tier pricing is 'Price on Application' and its connection metering terms are not published.",
+    "The tier model dates from the 2026 commercial transition (documented with 2 March 2026 and 4 December 2025 milestones); how requirements for existing apps evolve after the transition is not fully spelled out in the cited pages.",
+    "How the org-side 2-uncertified-app limit interacts with Custom Connections after the 1 December 2026 sunset for new ones is not stated in the cited pages."
+  ],
+  "generated": false,
+  "last_validated": "2026-11-30"
+}
