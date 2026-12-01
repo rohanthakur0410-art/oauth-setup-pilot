@@ -1,0 +1,111 @@
+{
+  "slug": "auth0",
+  "app_name": "Auth0",
+  "website": "https://auth0.com",
+  "developer_console": "https://manage.auth0.com/dashboard",
+  "difficulty": "easy",
+  "difficulty_reason": "Registration is a self-serve dashboard flow: create an account, create an application under Applications > Applications, choose one of four app types, and Auth0 issues a client id (and client secret for confidential clients) immediately - no review at any tier. The gates are commercial: plan limits on monthly active users, tenants, and enterprise features.",
+  "setup_time": "minutes for a working application - signup, tenant creation, and app registration are self-serve with no documented review step",
+  "approval": {
+    "required": false,
+    "requirement": "not-required",
+    "kind": "Auth0 documents no review or approval process for creating applications. Creating an app in the Dashboard yields a client id (and client secret) immediately, on the free plan as well as paid plans.",
+    "wait": "None documented - app creation is immediate and self-serve.",
+    "notes": "The limits are plan-based, not approval-based. Free plan: up to 25,000 monthly active users, 1,000 machine-to-machine tokens, 5 Organizations, 1 enterprise connection, and 1 custom domain (credit card verification required for custom domains). A dev/prod tenant configuration requires the Essentials plan or above.",
+    "wait_basis": "none",
+    "wait_short": "no review at any tier; plan limits are commercial"
+  },
+  "summary": "Registering an Auth0 application is self-serve on every plan: sign up, pick the B2C or B2B use case, create the app in the Dashboard, and you get a client id and secret with no review. Auth0 is itself an OAuth 2.0 / OIDC identity provider, so 'connecting OAuth' here means configuring your app type, callback URLs, and grant flows rather than waiting on anyone. The free plan is generous for development (25,000 MAUs) but priced tiers scale by monthly active users, and rate limits vary by subscription level and tenant type, so check the rate-limit matrix before load testing a free tenant.",
+  "steps": [
+    {
+      "title": "Sign up and create a tenant",
+      "detail": "Sign up at auth0.com for a free account. Every account gets at least one tenant - a dedicated Auth0 domain of the form <name>.<region>.auth0.com that hosts your login pages, user store, and applications. Paid plans (Essentials and above) add a dev and prod tenant configuration; the free plan does not, so plan your tenant layout before you build on it.",
+      "source": "https://auth0.com/pricing"
+    },
+    {
+      "title": "Create the application in the Dashboard",
+      "detail": "In Dashboard > Applications > Applications, select Create Application, then Create it manually, give it a descriptive name, and pick the app type: Native, Single-Page Web, Regular Web, or Machine-to-Machine. Auth0 assigns a client id immediately; confidential clients (regular web, machine-to-machine) also get a client secret that must stay server-side. Auth0 also supports registering third-party applications from an externally hosted Client ID Metadata Document (CIMD) URL, aimed at MCP clients and AI agents.",
+      "source": "https://auth0.com/docs/get-started/auth0-overview/create-applications"
+    },
+    {
+      "title": "Configure callback URLs and flows",
+      "detail": "Set Allowed Callback URLs, Allowed Logout URLs, and Allowed Web Origins on the application. Choose the grant: authorization code flow with PKCE for SPAs and native apps, authorization code flow for server-side web apps, client credentials for machine-to-machine. Unlike consumer OAuth providers, Auth0 lets you combine it with social, database, passwordless, or enterprise connections in the same tenant.",
+      "source": "https://auth0.com/docs/get-started/auth0-overview/create-applications"
+    },
+    {
+      "title": "Set token lifetimes and refresh strategy",
+      "detail": "Access tokens for custom APIs default to 86,400 seconds (24 hours) and are configurable per API. Refresh token rotation is available and recommended for SPAs and native apps: each exchange returns a new refresh token, with automatic reuse detection that invalidates the token family on suspected theft.",
+      "source": "https://auth0.com/docs/secure/tokens/access-tokens"
+    },
+    {
+      "title": "Check rate limits before scaling",
+      "detail": "Auth0's rate limits depend on subscription level (Free, Essentials, Professional, Enterprise) and whether the tenant is production or non-production; a free, non-production tenant has lower limits than a paid production tenant. Consult the rate-limit configuration matrix for your plan before integration or load testing.",
+      "source": "https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy"
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "Creating an application in the Auth0 Dashboard assigns a client id (and client secret for confidential clients) immediately; no review step is documented. Apps can also be registered by importing a Client ID Metadata Document (CIMD) URL.",
+      "source": "https://auth0.com/docs/get-started/auth0-overview/create-applications",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The free plan ($0/month, same for B2C and B2B) covers up to 25,000 monthly active users, 1,000 machine-to-machine tokens, 5 Organizations, and 1 enterprise connection; a dev and prod tenant configuration requires Essentials or above. Custom domains require credit card verification.",
+      "source": "https://auth0.com/pricing",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Access tokens for custom APIs default to 86,400 seconds (24 hours); /userinfo access tokens default to 2 hours (implicit flow) or 24 hours (authorization code/hybrid) and cannot be changed.",
+      "source": "https://auth0.com/docs/secure/tokens/access-tokens",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "With refresh token rotation enabled, every refresh exchange returns a new refresh token; automatic reuse detection invalidates the token family when a reused token is detected.",
+      "source": "https://auth0.com/docs/secure/tokens/refresh-tokens/refresh-token-rotation",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Rate limits vary by subscription level and by production vs non-production tenant; the exact matrix lives in Auth0's rate limit configurations page.",
+      "source": "https://auth0.com/docs/troubleshoot/customer-support/operational-policies/rate-limit-policy",
+      "status": "docs-supported"
+    }
+  ],
+  "requirements": [
+    "An Auth0 account (free plan works) and at least one tenant",
+    "A decision between the B2C and B2B use case - paid plan pricing differs between them",
+    "Callback, logout, and web-origin URLs for your app"
+  ],
+  "human_must_do": [
+    "Own the Auth0 account and tenant, choose the app type, and set the callback URLs",
+    "Add a credit card if a custom domain is needed (required even on plans where one custom domain is included)"
+  ],
+  "agent_can_do": [
+    "Implement authorization code flow with PKCE (or client credentials for M2M) against the tenant's endpoints",
+    "Configure refresh token rotation and per-API access token lifetimes"
+  ],
+  "common_blockers": [
+    {
+      "problem": "Rate limits bite during integration testing on a free tenant.",
+      "solution": "Free, non-production tenants have lower rate limits than paid production tenants. Check the rate-limit configuration matrix for your plan, and throttle test traffic or move to a paid plan if the limits block development."
+    },
+    {
+      "problem": "A custom domain setup is blocked until billing details are added.",
+      "solution": "Custom domains require credit card verification even where the plan includes one custom domain. Add a card in the Dashboard to proceed."
+    },
+    {
+      "problem": "Needing separate dev and prod tenants on the free plan.",
+      "solution": "The dev and prod tenant configuration starts at the Essentials plan ($35/month B2C, $150/month B2B at 500 MAUs). On the free plan, use one tenant with separate applications per environment, or upgrade."
+    }
+  ],
+  "nuances": [
+    "Auth0 is an identity provider, not a consumer API: registering an app here means your product outsources login to Auth0, which can itself federate to Google, GitHub, and other social providers - the OAuth dance happens between your app and Auth0, then Auth0 and the upstream provider.",
+    "CIMD registration (importing client metadata from an HTTPS URL you host) is a newer registration mode aimed at MCP clients and AI agents; manual registration remains the standard path for first-party apps.",
+    "Yearly billing is priced at 11x the monthly price - effectively one month free."
+  ],
+  "uncertainties": [
+    "The exact free-tier rate limit numbers were not captured in this pass; the rate-limit policy page confirms they differ by plan and tenant type and points to a separate configuration matrix for the values.",
+    "Whether free-plan signup ever requires a credit card is not stated on the pages reviewed; only custom domains explicitly require card verification."
+  ],
+  "generated": false,
+  "last_validated": "2026-12-01"
+}
