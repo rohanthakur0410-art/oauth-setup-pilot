@@ -11,6 +11,37 @@ Built for the Composio APM Integrations take-home assignment.
 - Live demo (Render free plan): https://oauth-setup-pilot.onrender.com
 - Source repository: https://github.com/rohanthakur0410-art/oauth-setup-pilot
 
+## Library
+
+24 source-validated setup guides. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
+
+| App | Difficulty | Approval | Wait |
+| --- | --- | --- | --- |
+| [Apple](guides/apple.json) | medium | not-required | no review; self-serve once enrolled |
+| [Atlassian](guides/atlassian.json) | medium | conditional | creation and link-sharing self-serve; Marketplace listing approval 10-15 business days documented |
+| [Auth0](guides/auth0.json) | easy | not-required | no review at any tier; plan limits are commercial |
+| [Discord](guides/discord.json) | easy | conditional | no review to register; scale-gate timelines undocumented |
+| [Dropbox](guides/dropbox.json) | easy | conditional | creation self-serve; production review timeline undocumented, with a 2-week application deadline after 50 linked users |
+| [Figma](guides/figma.json) | medium | conditional | none private; undocumented for public |
+| [GitHub](guides/github.json) | easy | not-required | none |
+| [GitLab](guides/gitlab.json) | easy | not-required | none |
+| [Google APIs](guides/google.json) | medium | conditional | minutes to several weeks, scope-dependent |
+| [HubSpot](guides/hubspot.json) | medium | conditional | 10 business days to ~60 days if listed |
+| [Linear](guides/linear.json) | easy | optional | none for public installs; undocumented for directory listing |
+| [LinkedIn](guides/linkedin.json) | medium | conditional | Page admin verification documented at 30 days; LinkedIn product approvals undocumented (restricted APIs: no fixed timeline) |
+| [Meta](guides/meta.json) | medium | conditional | creation self-serve; App Review decision documented within a week of submission |
+| [Microsoft Entra](guides/microsoft.json) | easy | conditional | registration self-serve; publisher verification 'in minutes' once prerequisites met, prerequisite timeline undocumented |
+| [Notion](guides/notion.json) | easy | optional | none for OAuth; 5-10 business days if listed |
+| [Salesforce](guides/salesforce.json) | medium | conditional | creation self-serve; AgentExchange security review ~4-6 weeks initial by documented estimates; partner onboarding timeline undocumented |
+| [Shopify](guides/shopify.json) | medium | conditional | none for dev stores; weeks for public |
+| [Slack](guides/slack.json) | medium | conditional | up to 10 business days + up to 10 weeks if listed |
+| [Spotify](guides/spotify.json) | easy | conditional | creation self-serve; extended-quota review documented at up to six weeks (organizations only) |
+| [Stripe](guides/stripe.json) | easy | conditional | no separate Connect OAuth review documented; marketplace feedback in 4 business days |
+| [Supabase](guides/supabase.json) | easy | optional | none for the app; undocumented if you want the Install button |
+| [Vercel](guides/vercel.json) | medium | conditional | none to share community installs; undocumented for listing |
+| [Xero](guides/xero.json) | easy | conditional | creation self-serve; certification review timeline undocumented |
+| [Zoom](guides/zoom.json) | medium | conditional | private/beta/internal apps need no review; public/unlisted review response documented within 5 business days |
+
 ## Quickstart (local)
 
 ```bash
