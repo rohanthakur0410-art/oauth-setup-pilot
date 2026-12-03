@@ -1,0 +1,117 @@
+{
+  "slug": "paypal",
+  "app_name": "PayPal",
+  "website": "https://www.paypal.com",
+  "developer_console": "https://developer.paypal.com/dashboard/applications",
+  "difficulty": "easy",
+  "difficulty_reason": "Creating a REST API app is a short dashboard flow that issues a client id and client secret immediately, and every developer account gets pre-made sandbox buyer and seller accounts. The work is understanding the sandbox-to-live transition: live credentials require a verified Business (or Premier) account, and going live means registering the app with PayPal, which triggers a documented 24-72 hour review for apps making Merchant API calls.",
+  "setup_time": "minutes for sandbox credentials; going live adds a documented 24-72 hour review for Merchant API apps, with review time varying by app",
+  "approval": {
+    "required": false,
+    "requirement": "conditional",
+    "kind": "Sandbox development is fully self-serve. To go live you must register the app on the Live tab of My Apps & Credentials, and the account behind it must be a verified Premier or Business account. Apps that call the Merchant APIs (such as Express Checkout) can start making production calls as soon as they are registered, but PayPal reviews the application within a documented 24-72 hours of submission and grants final approval after; Mass Pay, reference transactions, and AddressVerify must be allowlisted through PayPal Customer Service before going live.",
+    "wait": "24-72 hours, documented, for the post-registration review of apps making Merchant API calls; overall review time varies with the APIs used and business model. No expedited review exists - reviews are first-come, first-served.",
+    "notes": "Unusually, silence is success: PayPal contacts you only if the review raises questions, and you may assume the app passed if you hear nothing. While an app is in review, unanswered questions hold the process - reviewers post them to the submitting account and notify its email.",
+    "wait_basis": "documented",
+    "wait_short": "live registration required; post-registration review documented at 24-72 hours (Merchant APIs), silence means pass"
+  },
+  "summary": "PayPal is self-serve to start and reviewed to finish. Creating a REST API app in the developer dashboard gives a client id and secret immediately, the sandbox comes with two ready-made test accounts, and access tokens are minted with the client-credentials grant. The gate sits at go-live: a verified Business account, app registration, a documented 24-72 hour review for Merchant API apps (with production calls allowed in the meantime and silence meaning success), and a Customer Service allowlist for features like Mass Pay.",
+  "steps": [
+    {
+      "title": "Set up a PayPal account with a developer login",
+      "detail": "A PayPal developer account is created from any PayPal account. Development and sandbox testing need no special account, but going live requires a verified Premier or verified Business account - plan for that upgrade before launch, not after.",
+      "source": "https://developer.paypal.com/api/rest/production"
+    },
+    {
+      "title": "Create a REST API app and copy the credentials",
+      "detail": "In the developer dashboard under Apps & Credentials, create an app; PayPal issues a client id and client secret. The dashboard has a Sandbox/Live toggle - sandbox credentials are separate from live credentials, and the sandbox AppID is not supported by PayPal's production servers.",
+      "source": "https://developer.paypal.com/api/get-started"
+    },
+    {
+      "title": "Exchange credentials for access tokens",
+      "detail": "Server-side integrations POST to /v1/oauth2/token with the client-credentials grant and basic auth (client id : client secret) to get an access token. The response includes expires_in (the sample response shows 31,668 seconds, about 8.8 hours) and the scopes granted to the app; when the token expires, request a new one - there is no refresh-token flow for client credentials.",
+      "source": "https://developer.paypal.com/api/rest/authentication"
+    },
+    {
+      "title": "Test end to end in the sandbox",
+      "detail": "Every developer account has two sandbox accounts by default - a personal account for buying and a business account for selling - with more creatable under Testing Tools > Sandbox Accounts. Sign in at sandbox.paypal.com with both and make API calls with the app's access token to watch test money move between them.",
+      "source": "https://developer.paypal.com/api/get-started"
+    },
+    {
+      "title": "Register the app and go live",
+      "detail": "On the Live tab of My Apps & Credentials, register the app, obtain live credentials, and swap the sandbox host for https://api-m.paypal.com. Apps making Merchant API calls may start production calls immediately upon registration; PayPal then reviews the app within a documented 24-72 hours, contacting you only if there are questions. Mass Pay, reference transactions, and AddressVerify require allowlisting through Customer Service first.",
+      "source": "https://developer.paypal.com/api/rest/production"
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "PayPal integrations authenticate with a client id and client secret; the client id identifies the app and the secret is exchanged for an access token.",
+      "source": "https://developer.paypal.com/api/get-started",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "By default every PayPal developer account has two sandbox accounts (one personal, one business), and more can be created under Testing Tools > Sandbox Accounts.",
+      "source": "https://developer.paypal.com/api/get-started",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Access tokens are obtained from /v1/oauth2/token with grant_type=client_credentials; the response carries expires_in in seconds (sample: 31,668) and the app's scopes, and a new token is requested when the old one expires.",
+      "source": "https://developer.paypal.com/api/rest/authentication",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Live credentials require a verified Premier or verified Business account, the sandbox AppID is not supported by production servers, and apps must be registered before accessing production.",
+      "source": "https://developer.paypal.com/api/rest/production",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Apps making Merchant API calls (such as Express Checkout) can begin production calls as soon as they are registered; PayPal reviews within 24-72 hours of submission, contacts the submitter only with questions, and silence means the app was reviewed without concern. Reviews are first-come, first-served with no expedite.",
+      "source": "https://developer.paypal.com/api/rest/production",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Mass Pay, reference transactions, and AddressVerify must be allowlisted via PayPal Customer Service before an app using them can go live.",
+      "source": "https://developer.paypal.com/api/rest/production",
+      "status": "docs-supported"
+    }
+  ],
+  "requirements": [
+    "A PayPal account; a verified Business (or Premier) account before going live",
+    "A REST API app created in the developer dashboard (client id + client secret)",
+    "Sandbox personal and business test accounts (auto-created) for end-to-end testing"
+  ],
+  "human_must_do": [
+    "Own the PayPal account, complete Business verification, and register the app for live",
+    "Answer any reviewer questions posted to the account - the review holds until they are answered",
+    "Contact Customer Service for allowlisting if the app needs Mass Pay, reference transactions, or AddressVerify"
+  ],
+  "agent_can_do": [
+    "Implement the client-credentials token exchange with expiry-aware renewal (no refresh tokens in this grant)",
+    "Wire sandbox end-to-end tests using the two default sandbox accounts, then swap hosts and credentials for production"
+  ],
+  "common_blockers": [
+    {
+      "problem": "Live API calls fail with sandbox credentials.",
+      "solution": "Sandbox and live credentials are separate, and the sandbox AppID is not supported by production servers. Register the app on the Live tab, copy the live client id and secret, and point at https://api-m.paypal.com."
+    },
+    {
+      "problem": "The go-live review stalls without explanation.",
+      "solution": "Reviewers post questions to the submitting account and hold the review until they are answered; a notification goes to the account's email and can land in junk. Check the submission page and spam folder."
+    },
+    {
+      "problem": "Mass Pay or reference transactions fail in production after a successful sandbox test.",
+      "solution": "These features are allowlist-gated in live: they must be enabled on the account through PayPal Customer Service before the app can use them in production."
+    }
+  ],
+  "nuances": [
+    "PayPal's review is permissive up front: Merchant API apps can make production calls immediately after registration, and the documented 24-72 hour review runs alongside - with silence counting as a pass, which is rare among reviewed providers.",
+    "There is no refresh-token flow for server integrations: the client-credentials grant mints a fresh access token each time, so token caching with expiry-aware renewal is the standard pattern.",
+    "Scopes are attached to the app and returned in the token response, so the token response doubles as a permissions audit of what the app can call."
+  ],
+  "uncertainties": [
+    "The 24-72 hour review timeline is documented specifically for apps making Merchant API calls; the production page says overall review time varies with the APIs used and the business model, so non-Merchant apps have no committed timeline.",
+    "The production-registration page predates the newer REST APIs (Orders v2); whether those apps follow the identical register-then-review flow is not stated on the pages reviewed."
+  ],
+  "generated": false,
+  "last_validated": "2026-12-03"
+}
