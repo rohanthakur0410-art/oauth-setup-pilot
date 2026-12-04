@@ -1,0 +1,126 @@
+{
+  "slug": "square",
+  "app_name": "Square",
+  "website": "https://squareup.com",
+  "developer_console": "https://developer.squareup.com/apps",
+  "difficulty": "easy",
+  "difficulty_reason": "App creation in the Developer Console is self-serve with an immediate Application ID and secret, and the OAuth flow is a standard authorization-code exchange with clear environment separation. Connecting sellers needs no Square review at all - sellers authorize your app directly. The only review path is the optional App Marketplace listing, which runs through Square's selective app partner program.",
+  "setup_time": "minutes - app creation, credentials, and sandbox testing are self-serve with no review; the optional marketplace listing has no committed timeline",
+  "approval": {
+    "required": false,
+    "requirement": "optional",
+    "kind": "No review gates the OAuth integration itself: any developer can create an app, and any Square seller can authorize it to their account via the authorization URL. The optional path is listing on the Square App Marketplace, which requires joining Square's app partner program - Square describes itself as selective, focusing partner resources on apps that solve problems for many sellers, and invites developers to build and launch first and apply once live.",
+    "wait": "None for the OAuth integration. The partner program publishes no review timeline.",
+    "notes": "Square explicitly encourages building before applying: 'Don't wait on us to get started - dive into building, launch your integration, and reach out once it's live.' Marketplace admission depends on demonstrated demand and strategic fit, not just technical compliance.",
+    "wait_basis": "unknown",
+    "wait_short": "no review to connect sellers; marketplace listing via selective partner program, timeline undocumented"
+  },
+  "summary": "Square keeps OAuth simple: create an app in the Developer Console, register a redirect URL, and sellers authorize your app through a standard authorization-code flow - no review to integrate. The distinguishing details are in the tokens: authorization codes live 5 minutes, access tokens live 30 days, and refresh-token behavior splits by flow (code flow: multi-use, never expires; PKCE: single-use, 90 days). Production and Sandbox are fully separate environments with different domains and application IDs. Listing on the App Marketplace is optional and runs through a selective partner program with no committed timeline.",
+  "steps": [
+    {
+      "title": "Create the app in the Developer Console",
+      "detail": "Sign in to the Square Developer Console and create an application. Square issues an Application ID (the OAuth client id, public) and an Application Secret (the client secret) immediately - no review. Production and Sandbox are separate environments: production uses squareup.com with connect.squareup.com endpoints, the Sandbox uses squareupsandbox.com with connect.squareupsandbox.com endpoints, and each environment has its own application ID and credentials.",
+      "source": "https://developer.squareup.com/docs/oauth-api/overview"
+    },
+    {
+      "title": "Register the redirect URL",
+      "detail": "On the app's OAuth page in the Developer Console, set the redirect URL that receives the authorization response. HTTPS is required for the authorization callback in production; for Sandbox testing, HTTP with localhost is allowed.",
+      "source": "https://developer.squareup.com/docs/oauth-api/walkthrough"
+    },
+    {
+      "title": "Choose code flow or PKCE",
+      "detail": "Confidential clients that can store the Application Secret should use the authorization code flow, which yields multi-use refresh tokens that do not expire. Public clients (SPAs, mobile, native desktop) must use the PKCE flow with a code_verifier/code_challenge; PKCE refresh tokens are single-use and expire after 90 days.",
+      "source": "https://developer.squareup.com/docs/oauth-api/overview"
+    },
+    {
+      "title": "Run the authorization and token exchange",
+      "detail": "Send the seller to the authorization URL (client_id, scopes, state) on the Square authorization page; after they grant permissions, Square redirects back with a code parameter. Authorization codes expire after 5 minutes and are single-use, so exchange promptly: POST the code with the application ID (and secret for the code flow) to ObtainToken, which returns an access token and refresh token.",
+      "source": "https://developer.squareup.com/docs/oauth-api/overview"
+    },
+    {
+      "title": "Plan for 30-day access-token renewal",
+      "detail": "Square OAuth access tokens expire after 30 days; use the refresh token to mint new ones. A code-flow refresh token can maintain multiple simultaneously active access tokens (each expiring 30 days after issue, each individually revocable) - useful when one seller wants a separate token per store. If a refresh token is lost, the full authorization flow must be repeated.",
+      "source": "https://developer.squareup.com/docs/oauth-api/overview"
+    },
+    {
+      "title": "Test in the Sandbox, then optionally apply for the marketplace",
+      "detail": "Create Sandbox test accounts (test sellers) under Sandbox test accounts in the Developer Console and run the full flow against squareupsandbox.com; the Sandbox does not work with production credentials or real seller accounts. To list on the Square App Marketplace, apply to the app partner program once the integration is live - admission is selective with no documented timeline.",
+      "source": "https://squareup.com/us/en/partnerships/app-partner"
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "The OAuth flow sends the seller to a Square authorization URL with the requested permissions and application ID; Square redirects to the registered redirect URL with a code, which the app exchanges at ObtainToken for an access token and refresh token.",
+      "source": "https://developer.squareup.com/docs/oauth-api/overview",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Authorization codes expire after 5 minutes and are single-use; HTTPS is required for the redirect URL except HTTP localhost in Sandbox testing.",
+      "source": "https://developer.squareup.com/docs/oauth-api/overview",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Square OAuth access tokens expire after 30 days. Code-flow refresh tokens do not expire and can mint multiple concurrently active access tokens; PKCE-flow refresh tokens are single-use and expire after 90 days. A lost refresh token means repeating the full authorization flow.",
+      "source": "https://developer.squareup.com/docs/oauth-api/overview",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Production and Sandbox are separate environments: squareup.com/connect.squareup.com versus squareupsandbox.com/connect.squareupsandbox.com, with different application IDs; the Sandbox does not work with production credentials or production Square accounts.",
+      "source": "https://developer.squareup.com/docs/oauth-api/overview",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The Application ID is the OAuth client_id (public); the Application Secret is the client secret used to redeem refresh tokens and must never be shared by a public client.",
+      "source": "https://developer.squareup.com/docs/oauth-api/overview",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Publishing on the Square App Marketplace requires joining the app partner program; Square is selective ('we want to ensure that there is a strong enough demand for your app') and tells developers to build and launch first and reach out once live. No review timeline is published.",
+      "source": "https://squareup.com/us/en/partnerships/app-partner",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Square provides an oauth.authorization.revoked webhook event that fires when a seller revokes all access and refresh tokens granted to an application.",
+      "source": "https://developer.squareup.com/docs/oauth-api/overview",
+      "status": "docs-supported"
+    }
+  ],
+  "requirements": [
+    "A Square developer account and an application created in the Developer Console (Application ID + secret)",
+    "An HTTPS redirect URL for production (HTTP localhost is fine for Sandbox testing)",
+    "A flow decision up front: code flow for confidential clients, PKCE for public clients - the refresh-token semantics differ"
+  ],
+  "human_must_do": [
+    "Own the Square account and application, and set the redirect URL in the Developer Console",
+    "Apply to the app partner program if marketplace distribution is wanted, after the integration is live"
+  ],
+  "agent_can_do": [
+    "Implement the authorization-code or PKCE flow with prompt code exchange (5-minute expiry)",
+    "Build 30-day access-token renewal on the refresh token and subscribe to the oauth.authorization.revoked webhook"
+  ],
+  "common_blockers": [
+    {
+      "problem": "Sandbox testing hits production endpoints (or vice versa) and calls fail.",
+      "solution": "The environments are fully separate: squareupsandbox.com for Sandbox, squareup.com for production, each with its own application ID and credentials. Match the base URL, credentials, and test accounts to the same environment."
+    },
+    {
+      "problem": "The authorization code is rejected at ObtainToken.",
+      "solution": "Codes expire after 5 minutes and are single-use. Exchange immediately on callback, and treat any retry as a fresh authorization."
+    },
+    {
+      "problem": "Seller access silently dies after 30 days.",
+      "solution": "Access tokens expire after 30 days; schedule renewal with the refresh token before expiry. Code-flow refresh tokens do not expire, so one renewal job per seller covers it."
+    }
+  ],
+  "nuances": [
+    "The code-flow refresh token's ability to mint multiple concurrently active access tokens is unusual - it exists so one seller can have a separate token per store, and each token can be revoked individually.",
+    "Square's marketplace guidance inverts the usual order: build and launch the integration first, then apply to the partner program - admission weighs demand and strategic fit, not a checklist.",
+    "A revoked seller grant is observable: the oauth.authorization.revoked webhook tells the app to stop calling on that seller's behalf."
+  ],
+  "uncertainties": [
+    "The partner program publishes no review timeline or concrete admission criteria beyond selectivity on demand and fit, so the marketplace wait is unknown.",
+    "Whether partner-program admission is ever required for high-volume (non-listed) OAuth integrations is not addressed on the pages reviewed."
+  ],
+  "generated": false,
+  "last_validated": "2026-12-04"
+}
