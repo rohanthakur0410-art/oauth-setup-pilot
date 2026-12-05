@@ -4,7 +4,7 @@ Read this before submitting. It is the story of the project in plain words - wha
 
 ## The one-paragraph version
 
-OAuth Setup Pilot answers a question every agent builder hits before launch: "what will it actually take to register and approve an OAuth app with this provider?" It has two parts. First, a library of ready guides for well-known apps, where every claim links to the official doc it came from and is labeled docs-supported or tested. Second, a live flow: you type an app name or website, an agent finds the provider's official documentation, reads it, and drafts the same kind of guide in about a minute - with the sources it used and the things it could not verify shown explicitly.
+OAuth Setup Pilot answers a question every agent builder hits before launch: "what will it actually take to register and approve an OAuth app with this provider?" It has two parts. First, a library of 26 ready guides for well-known apps, where every claim links to the official doc it came from and is labeled docs-supported or tested. Second, a live flow: you type an app name or website, an agent finds the provider's official documentation, reads it, and drafts the same kind of guide in about a minute - with the sources it used and the things it could not verify shown explicitly.
 
 ## Decisions you should be able to defend
 
@@ -12,7 +12,7 @@ OAuth Setup Pilot answers a question every agent builder hits before launch: "wh
 
 2. **Why does the agent drop citations?** The model is told to cite only pages it was actually shown - and the code enforces it. After generation, any evidence entry whose URL was not in the fetched set is removed and recorded as an uncertainty. There is also a live reachability check on the console URL the model names. This is the piece that makes the live demo trustworthy.
 
-3. **Why these five library apps?** They span the real difficulty range: GitHub (no approval at all), Notion (OAuth works immediately, listing review optional), Slack (review required for commercial distribution, 10-workspace prerequisite, up to 10 weeks), Google (scope-tiered verification: minutes for branding, 3-5 business days for sensitive scopes, weeks plus an annual third-party security assessment for restricted scopes), HubSpot (needs 3 real installs before you can even submit, up to 60 days total). The point is that "OAuth setup" is not one problem - it is a spectrum from a 10-minute form to a months-long compliance process.
+3. **Why these library apps?** The original five were chosen to span the real difficulty range: GitHub (no approval at all), Notion (OAuth works immediately, listing review optional), Slack (review required for commercial distribution, 10-workspace prerequisite, up to 10 weeks), Google (scope-tiered verification: minutes for branding, 3-5 business days for sensitive scopes, weeks plus an annual third-party security assessment for restricted scopes), HubSpot (needs 3 real installs before you can even submit, up to 60 days total). The library has since grown to 26 source-validated guides, and the new entries widen the spectrum in both directions: Auth0 and Square need no review at any tier, while Xero (certification review gating growth past 50 connections) and PayPal (register first, reviewed within 24-72 hours after, silence counting as a pass) show approval models that do not fit the simple review-before-launch pattern. The point is that "OAuth setup" is not one problem - it is a spectrum from a 10-minute form to a months-long compliance process.
 
 4. **Why pluggable LLM and search?** The app should not die because one vendor changes something. The LLM provider is an env var (Gemini default, OpenAI/Groq compatible), and the search layer falls back from a keyed API (Brave) to keyless DuckDuckGo plus heuristics that find developer/docs links on the provider's own homepage.
 
@@ -36,7 +36,7 @@ OAuth Setup Pilot answers a question every agent builder hits before launch: "wh
 
 Verified by automated checks in the repo (anyone can re-run them):
 - `python3 tests/smoke_test.py` - guide schema, HTML parsers, routes, SSRF guard, URL sanitizer, export.
-- `python3 scripts/check_sources.py` - every evidence URL in the five library guides resolves live today.
+- `python3 scripts/check_sources.py` - every evidence URL in all 26 library guides is checked live; bot-gated official pages (Meta, Salesforce, LinkedIn, and others answer scripts with 400/401/403) are flagged for manual browser verification instead of failing the run, and only genuinely dead links (404/410 or unreachable hosts) fail it.
 
 Verified during the build (2026-10-20): all library claims checked against the linked official docs; full live end-to-end generations ran on the real key for two unfamiliar apps (figma.com and resend.com) - official docs discovered and fetched, guide generated, evidence entries semantically verified against the fetched source text; a third unfamiliar app (Spotify) produced an honest partial guide that labelled its missing evidence as uncertainties; the anti-hallucination filter was exercised with a mock model response and dropped citations to pages that were never fetched; console URLs were reachability-tested unauthenticated.
 
