@@ -1,0 +1,111 @@
+{
+  "slug": "twitch",
+  "app_name": "Twitch",
+  "website": "https://www.twitch.tv",
+  "developer_console": "https://dev.twitch.tv/console",
+  "difficulty": "easy",
+  "difficulty_reason": "Registration is a short self-serve form in the developer console with an immediate client ID, no review of any kind, and no tiers. The one real prerequisite is account-level: the registering Twitch account must have two-factor authentication enabled. The substance is choosing among five documented token flows and handling Twitch's single-use rotating refresh tokens.",
+  "setup_time": "minutes - registration is self-serve with no review; add time only for enabling 2FA on the account if not already on",
+  "approval": {
+    "required": false,
+    "requirement": "not-required",
+    "kind": "Twitch documents no review or approval for registering an application or calling the API: any account with 2FA enabled can register an app in the developer console and get a client ID immediately. There are no connection caps, tiers, or listing reviews on the pages covering registration and authentication.",
+    "wait": "None - registration is immediate.",
+    "notes": "The only hard prerequisite is enabling two-factor authentication on the Twitch account before the developer console will accept registrations. Twitch also warns that each application must have its own client ID - sharing client IDs across applications can get API access suspended.",
+    "wait_basis": "none",
+    "wait_short": "no review at all; 2FA on the account is the only prerequisite"
+  },
+  "summary": "Twitch is the simplest approval story in the payments-free tier of the library: enable 2FA, register the app in the developer console, and you have a client ID with no review and no tiers. The engineering care goes into tokens: Twitch offers five grant flows (authorization code, PKCE, implicit, client credentials, device code), user access tokens live about 4 hours against app access tokens of about 60 days, authorization codes expire in 10 minutes, and refresh tokens are single-use - each refresh returns a new refresh token and invalidates the old one.",
+  "steps": [
+    {
+      "title": "Enable 2FA and register the app",
+      "detail": "The developer console requires two-factor authentication on the Twitch account before it accepts registrations - enable it under Settings > Security and Privacy, then refresh the console. On the Applications tab, choose Register Your Application, fill the form, and note the client ID (public, embeddable). Generate a client secret with New Secret only if your flow needs one; you must copy it at generation time, and generating a new secret invalidates the previous one.",
+      "source": "https://dev.twitch.tv/docs/authentication/register-app/"
+    },
+    {
+      "title": "Pick the flow for your app's shape",
+      "detail": "Five flows are documented. Authorization Code Grant for server apps that can store a secret (user access token). PKCE-enhanced Authorization Code Grant for serverless clients such as SPAs and mobile apps - Twitch recommends it over the Implicit Grant Flow. Client Credentials Grant for server-to-server calls needing only an app access token. Device Code Grant for limited-input clients like set-top boxes and games.",
+      "source": "https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/"
+    },
+    {
+      "title": "Exchange codes promptly",
+      "detail": "User-facing flows redirect to https://id.twitch.tv/oauth2/authorize and return an authorization code that expires after 10 minutes, so exchange it immediately at the token endpoint. The reference for each Twitch API identifies whether it needs a user access token (user-permissioned data) or an app access token (non-sensitive data, no user permission needed).",
+      "source": "https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/"
+    },
+    {
+      "title": "Handle the token lifetimes",
+      "detail": "User access tokens are short-lived - the Device Code Grant documentation states all access tokens have a 4-hour expiry, and the documented sample responses show expires_in values around 14,000-15,500 seconds. App access tokens from the Client Credentials flow are far longer-lived (the documented sample shows 5,011,271 seconds, about 58 days). Always honor the expires_in field of each response rather than hardcoding durations.",
+      "source": "https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/"
+    },
+    {
+      "title": "Implement single-use refresh",
+      "detail": "When an access token expires, POST the refresh token to the token endpoint - but Twitch refresh tokens are one-time-use: the token is invalid once exchanged, and each refresh response carries the next refresh token, which must be stored atomically with the new access token. Losing the newest refresh token means re-running the user authorization. Device Code Grant refresh tokens additionally carry a 30-day inactivity expiry.",
+      "source": "https://dev.twitch.tv/docs/authentication/refresh-tokens/"
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "Registering an application requires a Twitch account with two-factor authentication enabled; registration on the Applications tab of the developer console yields a client ID, which is public and embeddable.",
+      "source": "https://dev.twitch.tv/docs/authentication/register-app/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Client secrets are generated on demand via New Secret, must be copied at generation time, and generating a new secret invalidates the previous one. Sharing client IDs across applications may result in suspension of API access.",
+      "source": "https://dev.twitch.tv/docs/authentication/register-app/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Twitch documents five flows - Implicit, Client Credentials, PKCE-enhanced Authorization Code, Authorization Code, and Device Code - recommending PKCE over Implicit for serverless apps, and identifying per-API whether a user or app access token is required.",
+      "source": "https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Authorization codes expire after 10 minutes; documented sample responses show user access tokens around 14,124-15,485 seconds (about 4 hours, stated explicitly for the Device Code Grant) and an app access token sample of 5,011,271 seconds (about 58 days).",
+      "source": "https://dev.twitch.tv/docs/authentication/getting-tokens-oauth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Refresh tokens are one-time-use: a refresh token is invalid once exchanged, each refresh response includes the next refresh token, and Device Code Grant refresh tokens have a 30-day inactivity expiry.",
+      "source": "https://dev.twitch.tv/docs/authentication/refresh-tokens/",
+      "status": "docs-supported"
+    }
+  ],
+  "requirements": [
+    "A Twitch account with two-factor authentication enabled - the console refuses registrations without it",
+    "A registered application (client ID; client secret if the chosen flow needs one)",
+    "A flow decision per client shape: code grant for servers, PKCE for SPAs/mobile, client credentials for server-to-server, device code for limited-input devices"
+  ],
+  "human_must_do": [
+    "Own the Twitch account, enable 2FA, and register the application in the console",
+    "Copy and store the client secret at generation time - it cannot be retrieved later"
+  ],
+  "agent_can_do": [
+    "Implement the chosen grant flow, including prompt exchange of the 10-minute authorization code",
+    "Build single-use refresh-token handling that stores each new refresh token atomically with its access token"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The console will not let the account register an application.",
+      "solution": "Two-factor authentication must be enabled on the Twitch account first (Settings > Security and Privacy), and the console needs a refresh before the change takes effect."
+    },
+    {
+      "problem": "API calls start failing after rotating the client secret.",
+      "solution": "Generating a new secret invalidates the previous one immediately; update every deployed app using the old secret before or as you rotate."
+    },
+    {
+      "problem": "A stored refresh token is rejected as invalid.",
+      "solution": "Twitch refresh tokens are single-use: each exchange returns the next refresh token, and using an older one fails. Persist each new pair atomically; if the newest is lost, re-run the user authorization."
+    }
+  ],
+  "nuances": [
+    "The 2FA prerequisite is account-level, not app-level: it exists so every registered application is anchored to a strongly authenticated owner, and it is the only gate in the whole flow.",
+    "User access tokens and app access tokens are not interchangeable: each API reference entry names which one it needs, and app tokens cover only non-sensitive data with no user permission.",
+    "Token lifetimes are documented through samples plus one explicit 4-hour statement, so expires_in is the contract - code that hardcodes 4 hours will drift if Twitch changes it."
+  ],
+  "uncertainties": [
+    "The roughly 60-day app access token lifetime comes from a documented sample response (5,011,271 seconds), not an explicit statement, so it should be treated as indicative; expires_in is authoritative.",
+    "The pages reviewed cover the API and app registration only; Twitch Extensions have their own review process that is out of scope here."
+  ],
+  "generated": false,
+  "last_validated": "2026-12-06"
+}
