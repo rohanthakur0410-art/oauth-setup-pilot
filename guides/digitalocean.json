@@ -1,0 +1,116 @@
+{
+  "slug": "digitalocean",
+  "app_name": "DigitalOcean",
+  "website": "https://www.digitalocean.com",
+  "developer_console": "https://cloud.digitalocean.com/account/api/applications",
+  "difficulty": "easy",
+  "difficulty_reason": "Confidential apps register manually in the control panel with an immediate client ID and secret, and public clients can skip the form entirely via Dynamic Client Registration. No review, tiers, or caps are documented anywhere in the OAuth flow. The substance is a modern, spec-following implementation: PKCE for public clients, an authorization-server metadata document, and single-use refresh tokens.",
+  "setup_time": "minutes - registration is self-serve (manual for confidential clients, programmatic for public clients) with no review",
+  "approval": {
+    "required": false,
+    "requirement": "not-required",
+    "kind": "DigitalOcean documents no review or approval for OAuth applications: confidential clients are registered manually in the control panel and receive a client ID and secret immediately, and public clients (native, desktop, CLI, and MCP clients) register themselves programmatically through Dynamic Client Registration with no human in the loop at all.",
+    "wait": "None - registration is immediate, and Dynamic Client Registration needs no console visit.",
+    "notes": "The authorization server publishes a metadata document at cloud.digitalocean.com/.well-known/oauth-authorization-server, so conforming clients can discover endpoints automatically. Callback URLs must match those given at registration; loopback redirect URIs (127.0.0.1, [::1], localhost) match on any port, which suits native apps binding ephemeral ports.",
+    "wait_basis": "none",
+    "wait_short": "no review; public clients can register programmatically with no console visit"
+  },
+  "summary": "DigitalOcean runs a clean, modern OAuth service: register a confidential app in the control panel (immediate client ID and secret) or let a public client register itself via Dynamic Client Registration, then run a standard authorization-code flow with PKCE. No review or approval is documented at any point. The details that matter are the token lifetimes - 30 days for confidential clients versus one hour for public clients - and single-use refresh tokens that invalidate the access token they were issued with. Granular scopes are user-adjustable on the consent screen when the authorization request omits the scope parameter.",
+  "steps": [
+    {
+      "title": "Register the application",
+      "detail": "Confidential clients (server-side web apps that can hold a secret) register manually on the OAuth Applications page in the control panel, which assigns a client ID and client secret and records the callback URLs. Public clients (native, desktop, command-line, or MCP clients) typically use Dynamic Client Registration instead: POST client metadata to the /register endpoint and receive a client ID with no secret and no console visit.",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/"
+    },
+    {
+      "title": "Build the authorization link",
+      "detail": "Send the user to https://cloud.digitalocean.com/v1/oauth/authorize with client_id, a redirect_uri matching a registered callback URL, and response_type=code. The control panel shows an example link for each registered app (OAuth Applications > app > View > Link to authorization code). Omitting the scope parameter lets the user pick granular scopes on the consent screen via a Manage permissions option.",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/"
+    },
+    {
+      "title": "Exchange the code at the token endpoint",
+      "detail": "POST the authorization code to https://cloud.digitalocean.com/v1/oauth/token with grant_type=authorization_code: confidential clients authenticate with client_secret, public clients with the PKCE code_verifier. The response carries access_token, refresh_token, and expires_in.",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/"
+    },
+    {
+      "title": "Plan around the two token lifetimes",
+      "detail": "Access tokens for confidential clients are valid for 30 days after issue (2,592,000 seconds in the documented sample); public-client access tokens expire in one hour (3,600 seconds). The token is usable until it expires or is otherwise invalidated - revoked or superseded by a refresh.",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/"
+    },
+    {
+      "title": "Implement single-use refresh",
+      "detail": "Each access token comes with a refresh token that can be used exactly once: the refresh response returns a new access token and refresh token pair, and the refresh invalidates the access token the refresh token was issued with. Store each new pair atomically - reusing an old refresh token fails, and losing the newest pair means re-authorizing the user.",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/"
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "The OAuth API supports confidential clients (registered manually in the control panel, assigned a client ID and secret) and public clients (no secret, secured with PKCE, typically created via Dynamic Client Registration, including MCP clients).",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The authorization endpoint is https://cloud.digitalocean.com/v1/oauth/authorize; redirect_uri must match a callback URL given at registration, and loopback redirect URIs (127.0.0.1, [::1], localhost) match on any port.",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Omitting the scope parameter in the authorization request makes the consent screen show a Manage permissions option, letting the user select specific granular scopes to grant.",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Access tokens expire 30 days after issue for confidential clients and after one hour for public clients; a token is usable until it expires or is invalidated by revocation or refresh.",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Each refresh token can be used exactly once; refreshing returns a new access token and refresh token pair and invalidates the access token the refresh token was issued with. Refreshed public-client tokens also expire after one hour.",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The authorization server publishes a metadata document at https://cloud.digitalocean.com/.well-known/oauth-authorization-server, and the /register and /register/{client_id} endpoints support dynamic registration, reading, updating, and deletion of public clients.",
+      "source": "https://docs.digitalocean.com/reference/api/oauth/",
+      "status": "docs-supported"
+    }
+  ],
+  "requirements": [
+    "A DigitalOcean account; for confidential clients, an OAuth application registered in the control panel with its callback URLs",
+    "For public clients, PKCE support - and optionally Dynamic Client Registration so the client registers itself",
+    "A decision on scopes: request them explicitly, or omit scope and let the user adjust grants on the consent screen"
+  ],
+  "human_must_do": [
+    "Own the DigitalOcean account and register the confidential application in the control panel",
+    "Copy and store the client secret securely at registration time"
+  ],
+  "agent_can_do": [
+    "Implement the authorization-code flow with PKCE, discovering endpoints from the published metadata document",
+    "Implement single-use refresh-token handling that stores each new token pair atomically"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The authorization request fails before the consent screen.",
+      "solution": "The redirect_uri must exactly match a callback URL registered with the application. Compare against the app's details in the control panel; for native apps, remember loopback URIs match on any port."
+    },
+    {
+      "problem": "API calls fail after a token refresh even though the new token was stored.",
+      "solution": "Refreshing invalidates the access token the refresh token was issued with, immediately. Any in-flight use of the old access token breaks - drain or retry with the new token."
+    },
+    {
+      "problem": "A public client's access expires every hour.",
+      "solution": "That is by design: public-client access tokens live one hour and must be refreshed regularly. If hourly refresh is operationally wrong for the workload, use a confidential client with 30-day tokens."
+    }
+  ],
+  "nuances": [
+    "DigitalOcean is one of the few providers in the library with first-class Dynamic Client Registration - a public client (including MCP clients) can register itself with no console visit, which removes the setup step entirely for that class.",
+    "The consent screen is user-adjustable by default: omit scope and the user picks granular permissions, which is a least-privilege pattern most providers do not offer.",
+    "Refresh is single-use and immediately invalidating: the old access token dies the moment the refresh succeeds, not at its own expiry."
+  ],
+  "uncertainties": [
+    "The pages reviewed document no rate limits or per-account caps on OAuth applications; none are asserted here.",
+    "Whether Dynamic Client Registration is rate-limited or gated for very high-volume registration is not stated on the pages reviewed."
+  ],
+  "generated": false,
+  "last_validated": "2026-12-07"
+}
