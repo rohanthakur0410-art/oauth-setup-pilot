@@ -1,0 +1,111 @@
+{
+  "slug": "okta",
+  "app_name": "Okta",
+  "website": "https://www.okta.com",
+  "developer_console": "https://developer.okta.com/login/",
+  "difficulty": "medium",
+  "difficulty_reason": "Creating an OIDC app integration is a self-serve Admin Console flow with an immediate client ID and secret, but Okta is an enterprise identity provider: the setup surface includes orgs, authorization servers, and grant types rather than one form. No review gates development. The optional OIN catalog listing is a structured two-phase review with status tracking.",
+  "setup_time": "minutes to hours for a working integration on the free Integrator org; the optional OIN listing review carries a per-submission expected date rather than a fixed published SLA",
+  "approval": {
+    "required": false,
+    "requirement": "optional",
+    "kind": "Building and testing an Okta integration needs no review: sign up for a free Integrator Free Plan org, create the app integration in the Admin Console, and get a client ID and secret immediately. The optional gate is publication in the Okta Integration Network (OIN) catalog - free to submit, with the OIN team running an initial review followed by QA testing; status is tracked in the OIN Wizard or OIN Manager, and issues come back by email for the submitter to fix and resubmit.",
+    "wait": "OIN confirmation email includes the date the initial review is expected to finish, so each submission gets a per-submission expected date; Okta publishes no fixed SLA on the pages reviewed.",
+    "notes": "The submission flow is structured: Draft > OIN to review (initial review) > QA testing > final review > Published, with automatic publication on passing QA. Notable constraints: OIN OIDC integrations cannot use a custom authorization server (including the 'default' server), SAML must be SHA-256, and SWA integrations are no longer accepted.",
+    "wait_basis": "documented",
+    "wait_short": "no review to build; optional OIN listing gets a per-submission expected review date in the confirmation email"
+  },
+  "summary": "Okta splits cleanly into build versus distribute. Building is self-serve on a free Integrator Free Plan org: create the app integration in the Admin Console, get a client ID and secret, and develop against a real Okta org - with a 10-active-user cap and a 90-day inactivity deactivation to plan around. Distribution through the OIN catalog is optional, free, and structured: submit through the OIN Wizard, get an email with the expected initial-review date, then move through tracked initial review, QA testing, and final review states with automatic publication on a pass.",
+  "steps": [
+    {
+      "title": "Sign up for an Integrator Free Plan org",
+      "detail": "Create a free org at developer.okta.com/signup (Workforce Identity tile). A unique business email is required - the same email cannot back multiple orgs, and some addresses are refused based on location and security checks. Know the limits up front: 10 active users, limited per-minute rate limits, and the org deactivates if no user signs in for 90 consecutive days unless you have an OIN submission.",
+      "source": "https://developer.okta.com/docs/reference/org-defaults/"
+    },
+    {
+      "title": "Create the app integration in the Admin Console",
+      "detail": "In the Admin Console, go to Applications > Create App Integration, pick OIDC, choose the application type, and set the sign-in redirect URIs. Okta issues the client ID and client secret immediately - no review. An admin user with the super admin or app and org admin role is needed.",
+      "source": "https://developer.okta.com/docs/guides/create-an-app-integration/openidconnect/main/"
+    },
+    {
+      "title": "Implement the grant type against your org",
+      "detail": "Follow the grant-type guide for your shape (authorization code for server apps, with PKCE where a secret cannot be stored). Test inside the Integrator Free Plan org, and keep it as the development environment: Okta instructs integrators not to connect the generated app instance in the free org to a production environment.",
+      "source": "https://developer.okta.com/docs/guides/implement-grant-type/main/"
+    },
+    {
+      "title": "If distributing: submit to the OIN from the same org",
+      "detail": "OIN listing is free. Build and test with the OIN Wizard in the same Integrator Free Plan org, prepare the artifacts (logo, description, configuration document), and submit. The confirmation email includes the date the initial review is expected to finish, and status is visible in the Your OIN Integrations dashboard throughout.",
+      "source": "https://developer.okta.com/docs/guides/submit-app-overview/"
+    },
+    {
+      "title": "Work the review states",
+      "detail": "After submission the integration moves through tracked states: initial review, then Okta QA testing, then final review, with automatic publication on a pass. If either phase finds issues, the OIN team emails the specifics and the state flips to ISV to review - fix, retest, and resubmit. Mind the catalog constraints: OIDC integrations cannot use a custom authorization server, SAML must use SHA-256, and SWA integrations are no longer accepted.",
+      "source": "https://developer.okta.com/docs/guides/submit-app-overview/"
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "An Integrator Free Plan org is free to create, requires a unique business sign-up email, is limited to 10 active users with limited per-minute rate limits, and deactivates after 90 consecutive days without a user sign-in unless an app has been submitted to the OIN.",
+      "source": "https://developer.okta.com/docs/reference/org-defaults/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Creating an OIDC app integration is a self-serve Admin Console flow requiring an admin role (super admin or app and org admin) in an Integrator Free Plan org; no review is documented at creation.",
+      "source": "https://developer.okta.com/docs/guides/create-an-app-integration/openidconnect/main/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "OIN submission and public listing are free; Okta instructs integrators to build, test, and submit from the same Integrator Free Plan org and not to connect that org's generated app instance to production.",
+      "source": "https://developer.okta.com/docs/guides/submit-app-overview/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "On submission, Okta emails a confirmation that includes the date the initial review is expected to finish; the submission then moves through tracked states (initial review, QA testing, final review, published), with issue lists sent by email and automatic publication after successful QA.",
+      "source": "https://developer.okta.com/docs/guides/submit-app-overview/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "OIN catalog constraints: OIDC integrations cannot use a custom authorization server (including the default server), SAML integrations must use SHA-256, and SWA app integrations are no longer accepted for publication.",
+      "source": "https://developer.okta.com/docs/guides/submit-app-overview/",
+      "status": "docs-supported"
+    }
+  ],
+  "requirements": [
+    "A unique business email for the free Integrator org signup (the same email cannot back two orgs)",
+    "An admin role (super admin, or app and org admin) in the org",
+    "For OIN listing: logo, description, and a configuration document, prepared before submission"
+  ],
+  "human_must_do": [
+    "Own the org signup (business email), create the app integration, and keep the free org active (sign in within every 90 days)",
+    "Prepare the OIN submission artifacts and respond to reviewer emails - states flip back to the submitter when issues are found"
+  ],
+  "agent_can_do": [
+    "Implement the authorization-code (or PKCE) flow against the org's endpoints",
+    "Track the OIN submission states and draft fixes for reviewer-reported issues"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The free org deactivates mid-project.",
+      "solution": "Integrator Free Plan orgs deactivate after 90 consecutive days with no user sign-in (unless an OIN submission exists). Sign in regularly, or keep an OIN submission in flight."
+    },
+    {
+      "problem": "Signup fails with a valid-looking email.",
+      "solution": "The Integrator Free Plan requires a unique business email - no reuse across orgs, and some addresses are refused based on location and security considerations. Use a work domain address that has not signed up before."
+    },
+    {
+      "problem": "The OIN submission sits unchanged with no feedback.",
+      "solution": "The flow is state-driven: check the Your OIN Integrations dashboard for the current state. When the OIN team finds issues, the details arrive by email and the state flips to ISV to review - nothing advances until you resubmit."
+    }
+  ],
+  "nuances": [
+    "Okta is the enterprise-IdP counterpart to Auth0 in this library (Okta owns Auth0): the same pattern - self-serve build, optional marketplace review - but the OIN review is more structured, with tracked states and QA phases rather than a single yes/no.",
+    "The per-submission expected review date in the confirmation email is a middle ground between a fixed SLA and an undocumented wait: you do not know the timeline until you submit.",
+    "The 10-active-user cap makes the free org a development environment only, which matches Okta's own instruction never to connect it to production."
+  ],
+  "uncertainties": [
+    "No fixed review timeline is published - only the per-submission expected date in the confirmation email - so the OIN wait length before submission is unknown.",
+    "Token lifetimes and authorization-server configuration details were not re-validated in this pass; consult the grant-type and authorization-server guides before relying on defaults."
+  ],
+  "generated": false,
+  "last_validated": "2026-12-08"
+}
