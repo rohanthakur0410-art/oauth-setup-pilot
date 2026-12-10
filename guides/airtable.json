@@ -1,0 +1,190 @@
+{
+  "app_name": "Airtable",
+  "slug": "airtable",
+  "website": "https://www.airtable.com",
+  "developer_console": "https://airtable.com/create/oauth",
+  "generated": false,
+  "last_validated": "2026-12-10",
+  "summary": "Airtable's OAuth setup is one short form: name the integration, give it an HTTPS redirect URI, and the client ID is issued immediately from the OAuth integrations panel in Builder Hub (airtable.com/create/oauth). Scopes are checkboxes in the same panel, and a client secret is optional - generate one only if your token exchange runs on a server. There is no review to build and no review to distribute: the only gate on sharing is filling in a support email, privacy policy URL and terms of service URL, after which any Airtable user can authorize the integration. What bites in production is the plumbing: PKCE is mandatory, authorization codes expire in 10 minutes and are single-use, access tokens last 60 minutes with rotating refresh tokens, each user may hold at most 20 authorizations of the same integration, and there is no API to revoke a token.",
+  "requirements": [
+    "An Airtable account with Owner or Creator permissions (the Builder Hub article lists Owner/Creator as the permission level for its development features)",
+    "An HTTPS redirect URI - plain HTTP is accepted only for localhost/127.0.0.1",
+    "A support email, privacy policy URL and terms of service URL before anyone other than you can authorize the integration",
+    "A server-side token exchange if you want a client secret: once one exists, every token request must authenticate with it"
+  ],
+  "steps": [
+    {
+      "title": "Open the OAuth integrations panel in Builder Hub",
+      "detail": "Sign in to Airtable, open the profile menu and choose Builder Hub, then OAuth integrations in the Development section - or go straight to airtable.com/create/oauth. The panel lists your existing integrations and the scopes each one may request.",
+      "source": "https://support.airtable.com/articles/9362950318-using-builder-hub-in-airtable"
+    },
+    {
+      "title": "Register the integration with a name and redirect URI",
+      "detail": "Click 'Register new OAuth integration', give it a unique name and a redirect URL, and register. Both are editable later. The redirect URI is validated strictly: HTTPS is required except for localhost, the host cannot be a raw IP address (other than localhost), the domain must be on the public suffix list, and the URI cannot contain a fragment, a wildcard, relative path segments, or itself redirect the user.",
+      "source": "https://airtable.com/developers/web/guides/oauth-integrations"
+    },
+    {
+      "title": "Select the scopes the integration may request",
+      "detail": "Scopes are checkboxes on the integration's management page, grouped as record data and comments, base schema, user metadata, and advanced developer features (base webhooks). Basic scopes are available to all users; enterprise member and enterprise admin scopes (SCIM, audit logs, account and group management) sit above that. The authorize request must ask for at least one scope, and every scope must already be enabled on the integration - an empty, duplicated, or unregistered scope returns invalid_scope.",
+      "source": "https://airtable.com/developers/web/api/scopes"
+    },
+    {
+      "title": "Generate a client secret only if a server will exchange tokens",
+      "detail": "The client ID is issued at registration; the client secret is optional and generated with one click. Generating it is a breaking change: any authorization requests already in flight fail until the secret is sent. Airtable does not store a copy - if it is lost, regenerate. Without a secret the token request must omit the Authorization header; with one, it must send client_id:client_secret as HTTP Basic.",
+      "source": "https://airtable.com/developers/web/guides/oauth-integrations"
+    },
+    {
+      "title": "Run the authorization-code flow with PKCE",
+      "detail": "GET https://airtable.com/oauth2/v1/authorize with response_type=code, the exact registered redirect_uri, a space-delimited scope list, a state of 16-1024 characters, and code_challenge with code_challenge_method=S256 - PKCE is required, not optional. The code_verifier must be 43-128 characters from the documented set. Exchange the code at POST https://airtable.com/oauth2/v1/token within 10 minutes; codes are single-use even when the exchange fails.",
+      "source": "https://airtable.com/developers/web/api/oauth-reference"
+    },
+    {
+      "title": "Handle token lifetime and rotation",
+      "detail": "Access tokens expire after 60 minutes (expires_in), refresh tokens after 60 days of disuse. Each refresh invalidates the previous access and refresh tokens and returns a new pair, so persist the new refresh token every time. Keep refresh calls under 10 per second per token; a 409 means the token was refreshed too recently. Tokens are opaque and variable-length - do not parse them.",
+      "source": "https://airtable.com/developers/web/api/oauth-reference"
+    },
+    {
+      "title": "Fill in support details to open it to other users",
+      "detail": "Add a support email, privacy policy URL and terms of service URL on the management page. Until all three are set, other users cannot authorize the integration - their attempt returns access_denied. There is no submission or approval step beyond this; the integration is distributable as soon as the fields are saved.",
+      "source": "https://airtable.com/developers/web/guides/oauth-integrations"
+    },
+    {
+      "title": "Expect users to grant specific bases, and plan for revocation",
+      "detail": "At consent the user picks which workspaces or bases the token may reach (or all of them), and can change that later under Account > Integrations > Third-party integrations. There is no API to revoke a refresh token: revocation is user- or enterprise-admin-initiated, or automatic after 60 days unused, or by Airtable's safety rules on reuse after rotation or repeated bad-credential requests.",
+      "source": "https://support.airtable.com/articles/6811769763-third-party-integrations-via-oauth-overview"
+    }
+  ],
+  "human_must_do": [
+    "Register the integration in Builder Hub (name, redirect URI, scopes) and own the client ID and optional secret",
+    "Publish a support email, privacy policy URL and terms of service URL before sharing the integration",
+    "Each end user grants the specific bases or workspaces at consent time; enterprise admins may block third-party integrations or allowlist individual client IDs"
+  ],
+  "agent_can_do": [
+    "Implement the authorization-code plus PKCE flow against airtable.com/oauth2/v1 and rotate refresh tokens on schedule",
+    "Choose scopes and generate state, code_verifier and code_challenge to the documented character rules",
+    "Discover what a token can reach at runtime with the list-bases endpoint and the get-userId-and-scopes endpoint"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The consent screen returns access_denied even though the integration exists.",
+      "solution": "Either the user declined, or the integration is missing its support email, privacy policy URL or terms of service URL - all three must be set before other users can authorize - or the user's enterprise blocks third-party integrations. An admin can allowlist the integration by its client ID."
+    },
+    {
+      "problem": "The authorize request returns invalid_scope.",
+      "solution": "The scope string was empty, duplicated, or contained a scope not enabled on the integration. Scopes must be ticked in Builder Hub before the authorize request may ask for them."
+    },
+    {
+      "problem": "A user hits 'You have reached the maximum access authorizations for this integration'.",
+      "solution": "Airtable caps the same integration at 20 authorizations per user. They must revoke one under Account > Integrations > Third-party integrations before authorizing again. Each separate consent counts, so avoid re-prompting users who already granted access."
+    },
+    {
+      "problem": "Tokens stop working after a couple of months.",
+      "solution": "The refresh token went 60 days unused, or it was reused after rotation, retried past the duplicate-refresh grace period, or sent with wrong client credentials - any of which makes Airtable revoke it. There is no revocation API, so the user has to re-authorize. Refresh on a schedule well inside 60 days and store the rotated pair atomically."
+    },
+    {
+      "problem": "The token exchange fails when called from browser JavaScript.",
+      "solution": "Airtable does not support CORS on the token endpoint yet. Exchange the code server-side."
+    },
+    {
+      "problem": "The integration works for its owner but not for anyone else.",
+      "solution": "Distribution is gated on the support email, privacy policy and terms of service fields; fill all three and save. There is no review queue to wait on."
+    }
+  ],
+  "nuances": [
+    "PKCE is mandatory for every client, confidential ones included - stricter than most providers in this library, where PKCE is recommended or only required for public clients.",
+    "Generating the client secret is a one-way door for in-flight traffic: existing authorization requests fail until the secret is sent, which Airtable warns about at generation time.",
+    "Airtable's well-known OAuth metadata advertises a registration_endpoint and client_id_metadata_document_supported alongside the documented authorize and token endpoints (observed 2026-12-10), which hints at self-service registration beyond the Builder Hub UI - nothing in the OAuth guide or reference documents using it.",
+    "The 20-authorizations-per-user cap is a product-side limit on the consumer, not a review gate: it shows up as a failed consent for heavy users of tools like Zapier or Fivetran, and it is counted per distinct authorization grant.",
+    "Airtable does run a four-stage review (functionality, QA, security, design) for Marketplace extensions and scripts - a different product from OAuth integrations. Do not plan around that queue when shipping an OAuth integration.",
+    "Enterprise tenants add a second layer: an admin can prevent bases from being selected at consent, block third-party integrations outright, or allowlist specific client IDs, and can revoke grants for users and service accounts from the admin panel."
+  ],
+  "uncertainties": [
+    "Rate limits for the authorize and token endpoints are not documented on the pages reviewed; only the guidance to keep refresh calls below 10 per second per token was stated.",
+    "Whether the advertised registration endpoint (airtable.com/oauth2/v1/register) is supported for third-party dynamic client registration is not documented in the OAuth guide or reference; treat it as unverified.",
+    "The Developer Terms reserve a general right to review any integration and deny platform access at Airtable's discretion, with no stated trigger or timeline for OAuth integrations, so 'no review' describes the documented setup path rather than a contractual guarantee."
+  ],
+  "difficulty_reason": "Registration is a single form - a name and a redirect URI - with the client ID issued immediately and scopes as checkboxes in the same panel, and the client secret is optional. The remaining work is a standard authorization-code plus PKCE flow against four documented endpoints. There is no separate developer program, no console to configure beyond Builder Hub, and no review at any point.",
+  "difficulty": "easy",
+  "setup_time": "minutes for a working integration on the developer's own account; the only prerequisite work before sharing it is writing a privacy policy and terms of service URL",
+  "approval": {
+    "required": false,
+    "requirement": "not-required",
+    "kind": "Creating an OAuth integration is self-serve in Builder Hub with no review: the client ID is issued at registration and the client secret on demand. Letting other users authorize it needs a support email, privacy policy URL and terms of service URL on the integration - a completeness requirement, not an approval. Airtable's documented review processes belong to Marketplace extensions and scripts, not to OAuth integrations.",
+    "wait": "No wait is documented for OAuth integrations - there is no submission, no queue and no review step between saving the integration and other users authorizing it.",
+    "notes": "The only documented gates are on the consumer side: the user must grant at least one base or workspace at consent, an enterprise admin can block or allowlist the integration by client ID, and each user is capped at 20 authorizations of the same integration. The Developer Terms separately reserve a general right to review any integration at Airtable's discretion, without a stated trigger.",
+    "wait_basis": "none",
+    "wait_short": "none - self-serve registration, no review at any point"
+  },
+  "evidence": [
+    {
+      "claim": "OAuth integrations are registered from the panel at /create/oauth with a unique name and a valid redirect URL, both editable later, and the client ID is issued at registration.",
+      "source": "https://airtable.com/developers/web/guides/oauth-integrations",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The privacy policy URL and terms of service URL must be provided before sharing the integration with other users, or other users cannot authorize it.",
+      "source": "https://airtable.com/developers/web/guides/oauth-integrations",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "A client secret is optional and generated with one click; generating it is potentially a breaking change for in-flight authorization requests, it is not recoverable, and it can be deleted or regenerated at any time.",
+      "source": "https://airtable.com/developers/web/guides/oauth-integrations",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Builder Hub holds OAuth integrations under Development, reached from the profile icon; the OAuth integration page carries client ID, redirect URL, optional client secret, scope sections, and support information (support email, privacy policy URL, terms of service URL), which must be completed to let other Airtable users authorize the integration.",
+      "source": "https://support.airtable.com/articles/9362950318-using-builder-hub-in-airtable",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The authorization request requires response_type=code, an exactly matching redirect_uri, at least one enabled scope, a state of 16-1024 characters, and PKCE with code_challenge_method=S256; the grant code must be exchanged within 10 minutes and is single-use even on failure.",
+      "source": "https://airtable.com/developers/web/api/oauth-reference",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Access tokens expire after 60 minutes and refresh tokens after 60 days; refreshing invalidates the previous access and refresh tokens, refresh calls should stay below 10 per second per token, and a 409 indicates a recent refresh conflict.",
+      "source": "https://airtable.com/developers/web/api/oauth-reference",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Redirect URIs must use HTTPS except for localhost, cannot use raw IP hosts other than localhost, must belong to the public suffix list, and cannot contain fragments, wildcards, relative path segments or themselves redirect the user.",
+      "source": "https://airtable.com/developers/web/api/oauth-reference",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "CORS support for token creation is in development and tokens cannot currently be created directly from the browser; enterprise accounts may block base selection and third-party integration authorization, with admins able to allow specific integrations by client ID.",
+      "source": "https://airtable.com/developers/web/api/oauth-reference",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Scopes are split into basic scopes available to all users (record read/write, record comments, base schema read/write, workspaces and bases read, webhook manage, block manage, user email read) and enterprise member/admin scopes; a token can only reach endpoints covered by its granted scopes and only the bases granted to it.",
+      "source": "https://airtable.com/developers/web/api/scopes",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "A single user can authorize the same integration no more than 20 times, counted per distinct authorization; the error 'You have reached the maximum access authorizations for this integration' requires revoking an existing grant, done from Account > Integrations > Third-party integrations.",
+      "source": "https://support.airtable.com/articles/6811769763-third-party-integrations-via-oauth-overview",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "There is no API endpoint to revoke an OAuth refresh token programmatically; revocation happens by user action, by enterprise admin action, after 60 days of inactivity, or automatically when Airtable's safety rules detect reuse after rotation, retries past the duplicate-refresh grace period, or incorrect client credentials.",
+      "source": "https://support.airtable.com/articles/6811769763-third-party-integrations-via-oauth-overview",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The Marketplace extension review is a separate four-stage process (functionality, QA, security, design) for extensions and scripts submitted to the Airtable Marketplace, not for OAuth integrations.",
+      "source": "https://airtable.com/developers/extensions/guides/app-review-process",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Airtable's Developer Terms state that Airtable may review any Integration to determine compliance and whether it can be made available for users to install, and may deny access to the Platform or APIs at its sole discretion.",
+      "source": "https://www.airtable.com/company/developer-terms",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Airtable publishes OAuth authorization-server metadata at /.well-known/oauth-authorization-server listing issuer https://airtable.com/oauth2/v1, authorize and token endpoints, a registration_endpoint, jwks_uri, code_challenge_methods_supported S256, client_secret_basic and none auth methods, and client_id_metadata_document_supported true.",
+      "source": "https://airtable.com/.well-known/oauth-authorization-server",
+      "status": "tested"
+    }
+  ]
+}
