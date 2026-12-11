@@ -1,5 +1,6 @@
 """Smoke tests that need no LLM key: schema, templates, routes, search/fetch helpers."""
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -23,6 +24,30 @@ def test_guides_schema():
             assert ev["source"].startswith("http"), ev
             assert ev["status"] in ("docs-supported", "tested", "reachability")
     print("guides schema OK")
+
+def test_library_consistency():
+    """Docs are hand-edited on every guide day, so they drift from guides/:
+    the README table once lost its alphabetical order and WALKTHROUGH.md still
+    claimed 26 guides when the library had 30. Every stated guide count and
+    the README library table must match the guides/ directory exactly."""
+    root = Path(__file__).resolve().parent.parent
+    guides = [json.loads(f.read_text()) for f in sorted((root / "guides").glob("*.json"))]
+    count = len(guides)
+    assert count == len({g["slug"] for g in guides}), "duplicate guide slugs"
+
+    readme = (root / "README.md").read_text()
+    rows = re.findall(r"^\| \[([^\]]+)\]\(guides/([a-z0-9-]+)\.json\)", readme, re.M)
+    assert len(rows) == count, f"README table has {len(rows)} rows for {count} guides"
+    assert [s for _, s in rows] == sorted(g["slug"] for g in guides), \
+        "README table rows do not match guides/ (missing, extra or out of order)"
+    names = [n for n, _ in rows]
+    assert names == sorted(names, key=str.lower), "README table is not alphabetical by app name"
+
+    stated = re.compile(r"(\d+)[ -](?:ready guides|source-validated (?:setup )?guides|library guides)")
+    for doc in ("README.md", "WALKTHROUGH.md"):
+        for n in stated.findall((root / doc).read_text()):
+            assert int(n) == count, f"{doc} says {n} guides, the library has {count}"
+    print("library consistency OK")
 
 def test_parsers():
     lp = _DDGParser()
@@ -100,6 +125,7 @@ if __name__ == "__main__":
     test_ssrf_guard()
     test_url_sanitizer()
     test_guides_schema()
+    test_library_consistency()
     test_parsers()
     test_routes()
     test_error_paths()
