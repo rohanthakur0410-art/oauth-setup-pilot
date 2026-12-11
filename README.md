@@ -17,8 +17,8 @@ Built for the Composio APM Integrations take-home assignment.
 
 | App | Difficulty | Approval | Wait |
 | --- | --- | --- | --- |
-| [Apple](guides/apple.json) | medium | not-required | no review; self-serve once enrolled |
 | [Airtable](guides/airtable.json) | easy | not-required | none - self-serve registration, no review at any point |
+| [Apple](guides/apple.json) | medium | not-required | no review; self-serve once enrolled |
 | [Atlassian](guides/atlassian.json) | medium | conditional | creation and link-sharing self-serve; Marketplace listing approval 10-15 business days documented |
 | [Auth0](guides/auth0.json) | easy | not-required | no review at any tier; plan limits are commercial |
 | [DigitalOcean](guides/digitalocean.json) | easy | not-required | no review; public clients can register programmatically with no console visit |
