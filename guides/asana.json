@@ -1,0 +1,174 @@
+{
+  "app_name": "Asana",
+  "slug": "asana",
+  "website": "https://asana.com",
+  "developer_console": "https://app.asana.com/0/my-apps",
+  "generated": false,
+  "last_validated": "2026-12-12",
+  "summary": "Asana splits cleanly into build, share, and list. Building is self-serve in the developer console: create an app, pick a standard API app or an MCP app, register the scopes you may request, and the client ID and secret are there immediately - no review. Sharing is a setting, not a review: apps start private, and the Manage distribution tab switches them to specific workspaces or to any workspace. The reviewed path is optional and only for discoverability - submitting to the Asana App Directory freezes the app, aims for an initial response within a week, and adds a security and QA review for apps built with app components. The traps are scope registration (requesting an unregistered scope fails at consent with forbidden_scopes), the Full permissions toggle being mutually exclusive with granular scopes, one-hour access tokens, and enterprise admins who approve or block apps per workspace.",
+  "requirements": [
+    "An Asana account (a free account works; a developer sandbox is available if you need premium features for testing)",
+    "An HTTPS redirect URL - native and command-line apps may use the urn:ietf:wg:oauth:2.0:oob redirect instead",
+    "Scopes registered on the app before the authorization request may ask for them, or Full permissions enabled instead",
+    "App listing details (icon, short and long description, company, support URL, privacy policy URL) before users and enterprise admins see the app",
+    "For a directory listing: compliance with Asana's app listing guidelines, including a long description of at least 250 characters"
+  ],
+  "steps": [
+    {
+      "title": "Create the app in the developer console",
+      "detail": "Sign in at app.asana.com/0/my-apps, click Create new app, name it, and choose the app type - a standard API app, or an MCP app if the app is a client for Asana's MCP server. Supply the redirect URL: HTTPS is enforced for non-native apps, while native and command-line apps use urn:ietf:wg:oauth:2.0:oob. The client ID and client secret appear in the OAuth tab of the sidebar.",
+      "source": "https://developers.asana.com/docs/oauth"
+    },
+    {
+      "title": "Register the scopes you are allowed to request",
+      "detail": "Under OAuth > Permission scopes, either enable Full permissions (the default scope, all endpoints) or select granular scopes such as tasks:read, tasks:write, projects:read. Scopes follow object:action and do not imply each other - write does not grant read. A scope that was not registered on the app produces forbidden_scopes at the consent screen, and Full permissions cannot be combined with requesting individual scopes.",
+      "source": "https://developers.asana.com/docs/oauth-scopes"
+    },
+    {
+      "title": "Set the distribution so users can authorize it",
+      "detail": "Apps are private by default and invisible to every workspace. In the Manage distribution tab, choose Specific workspace (any workspaces you belong to) or Any workspace (users of any workspace can authorize with the URL). Switching from Any workspace back to Specific blocks new authorizations from outside the chosen workspaces. Fill in the App listing details here too - users see them, and enterprise admins use them to approve or block the app for their workspace.",
+      "source": "https://developers.asana.com/docs/share-your-app"
+    },
+    {
+      "title": "Run the authorization-code flow",
+      "detail": "Send the user to GET https://app.asana.com/-/oauth_authorize with client_id, the exact registered redirect_uri, response_type=code, an unguessable state tied to the session, and the space-delimited (URL-encoded) scope list - scope is required for apps with registered scopes, and a subset of the registered set is allowed. Add code_challenge and code_challenge_method=S256 when using a localhost, 127.0.0.1 or native URN redirect; Asana rejects those flows without PKCE. If client_id or redirect_uri do not match, the user sees a plain-text error instead of a redirect.",
+      "source": "https://developers.asana.com/docs/oauth"
+    },
+    {
+      "title": "Exchange the code and keep the tokens fresh",
+      "detail": "POST https://app.asana.com/-/oauth_token as application/x-www-form-urlencoded with grant_type=authorization_code, client_id, client_secret, redirect_uri, code and code_verifier. The response carries an access token valid for one hour (expires_in 3600), a long-lived refresh token, and basic data about the user. Refresh with grant_type=refresh_token. Keep the exchange server-side: the client secret must never reach browser code. Tokens are opaque - do not parse or length-check them.",
+      "source": "https://developers.asana.com/docs/oauth"
+    },
+    {
+      "title": "Wire up revocation and introspection",
+      "detail": "POST https://app.asana.com/-/oauth_revoke with client_id, client_secret and the refresh token to deauthorize it and its bearer tokens - bearer tokens are rejected in that call, and a 200 also means the token was not found. POST https://app.asana.com/-/token_info with any token to read its scope, expiry and active flag, which is how you check which scopes an existing grant actually holds.",
+      "source": "https://developers.asana.com/docs/oauth"
+    },
+    {
+      "title": "If you want directory listing: submit for review",
+      "detail": "The Submit for review page in the console runs a pre-flight checklist (icon, redirect URL, app images, descriptions, company info, support URL, privacy policy) and then submits. The app cannot be edited while under review. Asana aims for an initial response within a week, with longer review for apps built with app components because of the added security and QA pass; a pass arrives by email and unlocks the Publish app button. Submitting is only needed for cross-workspace availability and directory listing, and listing requires the app to be shared with Any workspace.",
+      "source": "https://developers.asana.com/docs/publish-your-app"
+    }
+  ],
+  "human_must_do": [
+    "Create the app in the developer console and keep the client secret out of client-side code",
+    "Choose granular scopes or Full permissions, and register them before requesting them",
+    "Set distribution to the intended workspaces and complete the app listing details",
+    "For directory listing: run the pre-flight checklist, submit, and respond to reviewer email - the app is frozen while under review",
+    "In enterprise organizations, the workspace admin approves or blocks the app from the admin console"
+  ],
+  "agent_can_do": [
+    "Implement the authorization-code flow with PKCE where the redirect is localhost or a native URN, plus token refresh, revocation and introspection",
+    "Pick the minimal scope set per feature and re-authorize with the full set when widening access (grants are not additive)",
+    "Read token scope and validity from the introspection endpoint to detect partial grants"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The consent screen shows forbidden_scopes.",
+      "solution": "Either the requested scope was never registered on the app (add it under OAuth > Permission scopes), or Full permissions is enabled and the request also names individual scopes (drop the scope parameter, or disable Full permissions and use granular scopes), or the request uses scope=default without Full permissions enabled."
+    },
+    {
+      "problem": "The app cannot be authorized in the user's workspace at all.",
+      "solution": "Distribution is still private or limited to other workspaces. Set it to the user's workspace, or to Any workspace. Changing Any workspace back to Specific immediately blocks new authorizations from outside the chosen set."
+    },
+    {
+      "problem": "A request that worked starts returning 403 after adding opt_fields.",
+      "solution": "Related-object fields need their own scope: asking for assignee.email requires users:read, because only gid, name/title, resource_type and resource_subtype come free on nested objects."
+    },
+    {
+      "problem": "API calls fail an hour after authorization.",
+      "solution": "Access tokens last 3600 seconds. Refresh with grant_type=refresh_token and retry; if the refresh token is gone, the user must re-authorize. The error text says the bearer token has expired."
+    },
+    {
+      "problem": "Re-authorizing to add a scope does not widen access.",
+      "solution": "Grants are not additive. Send the user back to the authorization endpoint with the full set of scopes needed, not just the new one."
+    },
+    {
+      "problem": "The listing submission sits with no response.",
+      "solution": "The app is frozen during review and Asana aims for an initial response within a week, longer for apps with app components. Check the Submit for review page for status; a rejection arrives by email with the changes needed before re-review."
+    }
+  ],
+  "nuances": [
+    "Distribution and review are separate axes. Sharing to Any workspace is a console setting; the App Directory is a reviewed listing on top of it. Asana's publish page says submission is needed to make an app available to users in any workspace beyond your own, while the sharing page describes the Any-workspace setting as letting any workspace's users authorize - the two docs do not line up, so confirm in the console before promising cross-organization access.",
+    "App type matters: an MCP app's tokens only work with Asana's MCP server, deliberately, so a compromised MCP token cannot touch the standard API. An integration that needs both needs two apps.",
+    "Asana's developer sandbox exists so premium features can be tested without a paid plan - useful for building app components.",
+    "Scope grants are non-additive and scopes are not yet universal across the API, which is why Full permissions still exists as an opt-out.",
+    "Enterprise admins see the app listing details page when deciding to approve or block an app, so treating those fields as optional marketing is a distribution mistake.",
+    "Revocation accepts only refresh tokens, and returns 200 even when the token was not found - a success status is not proof that a grant existed."
+  ],
+  "uncertainties": [
+    "Whether cross-workspace distribution without a directory listing works in practice is ambiguous between the sharing and publishing docs; the reviewed path is the one both pages agree on.",
+    "No committed review SLA: Asana 'aims' for an initial response within one week and states that timelines vary with app complexity and submission volume.",
+    "Rate limits for the OAuth endpoints and for token introspection are not documented on the pages reviewed.",
+    "Whether apps without app components get any security review beyond the listing checklist is not stated; the documented extra security and QA pass is specific to apps built with app components."
+  ],
+  "difficulty_reason": "The console is one app form plus two tabs (OAuth scopes, distribution), and the flow is standard authorization-code. What pushes it past easy is the number of coupled surfaces: app type, scope registration versus Full permissions, distribution state, PKCE for localhost and native redirects, non-additive grants, and enterprise admin approval - each of which can block authorization on its own.",
+  "difficulty": "medium",
+  "setup_time": "under an hour for a working OAuth flow against your own workspace; a directory listing, if you want one, is a separate submission that aims for an initial response within a week",
+  "approval": {
+    "required": false,
+    "requirement": "conditional",
+    "kind": "Building is self-serve: creating an app in the developer console issues a client ID and secret immediately with no review, and distribution to specific workspaces or to any workspace is a setting in the Manage distribution tab, not an approval. The review is the optional App Directory listing: submit from the console, the app freezes during review, and a pass unlocks the Publish app button. Asana's publish page also states that submission is needed to make an app available to users in any workspace beyond your own organization, which is why this is rated conditional rather than optional. Separately, enterprise workspace admins can approve or block any app for their organization.",
+    "wait": "Asana aims to provide an initial response within one week of submission, and states that timelines vary with app complexity and submission volume; apps built with app components take longer because they get an added security and QA review. No committed SLA is published.",
+    "notes": "The submission checklist is the gate: icon, redirect URL, app images, short description, a long description of at least 250 characters, company details, support URL and privacy policy URL must all be present before the app is ready to submit, and gaps delay publication. While an app is under review it cannot be edited.",
+    "wait_basis": "unknown",
+    "wait_short": "none to build or share with your workspaces; directory listing aims for an initial response within a week (longer with app components)"
+  },
+  "evidence": [
+    {
+      "claim": "Applications are created from the developer console (My apps); the authorization endpoint is GET https://app.asana.com/-/oauth_authorize and the token exchange endpoint is POST https://app.asana.com/-/oauth_token, with the authorization code grant supported.",
+      "source": "https://developers.asana.com/docs/oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Registration requires an app name, a redirect URL (HTTPS for non-native apps, urn:ietf:wg:oauth:2.0:oob for native or command-line apps) and permission scopes; the client ID and client secret appear in the OAuth tab, and the secret can be reset there.",
+      "source": "https://developers.asana.com/docs/oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Requesting a scope that is not in the app's registered list shows forbidden_scopes at authorization; Full permissions cannot be combined with requesting individual scopes; scopes do not imply each other and nested object fields beyond gid, name/title, resource_type and resource_subtype require their own scope.",
+      "source": "https://developers.asana.com/docs/oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Access tokens last one hour (expires_in 3600) and are refreshed with grant_type=refresh_token; the client secret must stay server-side; Asana API tokens are opaque and their format may change without notice.",
+      "source": "https://developers.asana.com/docs/oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "OAuth flows using a localhost, 127.0.0.1 or native URN redirect must use PKCE (S256) with a code_challenge in the authorization request and matching code_verifier in the token exchange, or the request is rejected.",
+      "source": "https://developers.asana.com/docs/oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "POST https://app.asana.com/-/oauth_revoke deauthorizes a refresh token and its bearer tokens, rejects bearer tokens in the body, and returns 200 when the token was deauthorized or not found; POST https://app.asana.com/-/token_info returns a token's type, expiry, scope and active flag.",
+      "source": "https://developers.asana.com/docs/oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The OAuth scopes page lists the currently available scopes per API object with the endpoints each scope enables, following an object:action format.",
+      "source": "https://developers.asana.com/docs/oauth-scopes",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "All OAuth apps are created privately by default; distribution is changed in the Manage distribution tab to share with a specific organization or with anyone with the OAuth redirect URL, and a developer sandbox can be requested to test premium features.",
+      "source": "https://developers.asana.com/docs/overview",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Manage distribution offers Specific workspace (workspaces you belong to) or Any workspace; switching back to Specific blocks new authorizations from outside those workspaces; apps submitted to the directory must be shared to Any workspace; app listing details are shown to users and to enterprise admins deciding whether to approve or block an app.",
+      "source": "https://developers.asana.com/docs/share-your-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Submitting an app for review is only needed to make it available to users in any workspace beyond your own organization or to list it in the App Directory; the app cannot be edited during review; Asana aims for an initial response within one week, with longer review for apps with app components that get an additional security and QA review; a pass unlocks the Publish app button.",
+      "source": "https://developers.asana.com/docs/publish-your-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The developer console supports both standard API apps and MCP apps; tokens issued for MCP apps only work with the MCP server, so standard API requests need a separate API app.",
+      "source": "https://developers.asana.com/docs/integrating-with-asanas-mcp-server",
+      "status": "docs-supported"
+    }
+  ]
+}
