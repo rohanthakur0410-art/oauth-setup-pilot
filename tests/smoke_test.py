@@ -1,4 +1,5 @@
 """Smoke tests that need no LLM key: schema, templates, routes, search/fetch helpers."""
+import datetime
 import json
 import re
 import sys
@@ -14,6 +15,9 @@ REQUIRED = {"slug", "app_name", "developer_console", "difficulty", "setup_time",
             "approval", "summary", "steps", "requirements", "nuances",
             "agent_can_do", "human_must_do", "evidence"}
 
+REQUIREMENTS = {"required", "conditional", "optional", "not-required", "unknown"}
+WAIT_BASIS = {"documented", "estimate", "unknown", "none"}
+
 def test_guides_schema():
     for g in load_library():
         missing = REQUIRED - g.keys()
@@ -23,6 +27,22 @@ def test_guides_schema():
         for ev in g["evidence"]:
             assert ev["source"].startswith("http"), ev
             assert ev["status"] in ("docs-supported", "tested", "reachability")
+        # Vocabulary the renderer and the README legend rely on.
+        ap = g["approval"]
+        assert ap.get("requirement") in REQUIREMENTS, f"{g['slug']}: approval.requirement {ap.get('requirement')!r}"
+        assert ap.get("wait_basis") in WAIT_BASIS, f"{g['slug']}: approval.wait_basis {ap.get('wait_basis')!r}"
+        assert isinstance(ap.get("required"), bool), f"{g['slug']}: approval.required must be true/false"
+        assert g["setup_time"] and g["difficulty_reason"], f"{g['slug']}: empty setup_time or difficulty_reason"
+        datetime.date.fromisoformat(g["last_validated"])  # raises on a malformed date
+        # Every step citation must also be an evidence entry: scripts/check_sources.py
+        # only liveness-checks evidence URLs, so a step citing a page that is not in
+        # evidence gets no liveness coverage and no documented claim behind it.
+        sources = {ev["source"] for ev in g["evidence"]}
+        for st in g["steps"]:
+            assert st.get("title") and st.get("detail"), f"{g['slug']}: incomplete step"
+            if st.get("source"):
+                assert st["source"] in sources, (
+                    f"{g['slug']}: step cites a page that is not in evidence: {st['source']}")
     print("guides schema OK")
 
 def test_library_consistency():
