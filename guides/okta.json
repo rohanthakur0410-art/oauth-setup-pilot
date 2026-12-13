@@ -68,6 +68,11 @@
       "claim": "OIN catalog constraints: OIDC integrations cannot use a custom authorization server (including the default server), SAML integrations must use SHA-256, and SWA app integrations are no longer accepted for publication.",
       "source": "https://developer.okta.com/docs/guides/submit-app-overview/",
       "status": "docs-supported"
+    },
+    {
+      "claim": "The grant-type guide walks the Authorization Code flow end to end: create an OIDC Web Application app integration in the Admin Console, send the user to /oauth2/v1/authorize with client_id, response_type=code, scope, redirect_uri and state, then exchange the code at /oauth2/v1/token using Basic authentication built from the client ID and secret; the authorization code stays valid for 300 seconds.",
+      "source": "https://developer.okta.com/docs/guides/implement-grant-type/main/",
+      "status": "docs-supported"
     }
   ],
   "requirements": [
