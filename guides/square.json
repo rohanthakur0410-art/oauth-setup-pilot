@@ -83,6 +83,11 @@
       "claim": "Square provides an oauth.authorization.revoked webhook event that fires when a seller revokes all access and refresh tokens granted to an application.",
       "source": "https://developer.squareup.com/docs/oauth-api/overview",
       "status": "docs-supported"
+    },
+    {
+      "claim": "The OAuth walkthrough documents that production redirect URLs must be HTTPS and localhost is not supported there, while Sandbox allows HTTP with localhost; production uses https://connect.squareup.com/oauth2/authorize with session=false while Sandbox only supports session=true; application IDs are prefixed sq0idp in production and sandbox-sq0idp in Sandbox; code-flow access tokens expire after 30 days and are refreshed with grant_type=refresh_token.",
+      "source": "https://developer.squareup.com/docs/oauth-api/walkthrough",
+      "status": "docs-supported"
     }
   ],
   "requirements": [
