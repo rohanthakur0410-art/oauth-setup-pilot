@@ -1,0 +1,180 @@
+{
+  "app_name": "monday.com",
+  "slug": "monday",
+  "website": "https://monday.com",
+  "developer_console": "https://developer.monday.com/apps",
+  "generated": false,
+  "last_validated": "2026-12-14",
+  "summary": "monday.com runs OAuth 2.1, not 2.0: every new app gets PKCE-mandatory authorization, access tokens that expire, and refresh tokens that rotate on every use. Registration is self-serve in the Developer Center - create an app, set scopes and redirect URLs, and the client ID and secret are on the App credentials tab immediately, with no review to build, install on your own account, or share with other accounts through a published app link. The reviewed path is the optional marketplace listing: a four-phase process with a review team checking product, engineering, security, privacy, content and legal, an initial response within 72 business hours, and feedback delivered on a monday board. The traps are scope changes needing a new app version, single-use refresh tokens whose reuse revokes the whole authorization, and the API version 2027-04 deadline that rejects legacy OAuth 2.0 tokens.",
+  "requirements": [
+    "A monday.com account with an Admin or Member role to create apps - Guests can only view apps they collaborate on, and Viewers have no Developer Center access",
+    "HTTPS redirect URLs (plain HTTP is allowed only for localhost during development)",
+    "Scopes configured in OAuth & Permissions before the authorization request asks for them",
+    "The client ID and client secret from the App credentials tab in General settings",
+    "For a marketplace listing: compliance with the app listing guidelines and review checklist, and an app published through the Share tab to get the auth.monday.com install link the submission form requires"
+  ],
+  "steps": [
+    {
+      "title": "Create the app in the Developer Center",
+      "detail": "Open the profile menu, choose Developers, and create an app. General settings > App credentials holds the client ID, client secret, signing secret and app ID. Admins and Members can create apps; Guests can only view apps they collaborate on. A free developer account is enough to start.",
+      "source": "https://developer.monday.com/apps/docs/the-developer-center"
+    },
+    {
+      "title": "Configure scopes and redirect URLs",
+      "detail": "In OAuth & Permissions, pick the permission scopes and register one or more redirect URLs. Every API endpoint needs a specific scope (the get-boards query needs boards:read), and the redirect_uri in an authorization request must exactly match a registered URL. Adding a scope later requires a new app version and the user has to approve the new scopes, so decide the scope set before you ship.",
+      "source": "https://developer.monday.com/apps/docs/oauth"
+    },
+    {
+      "title": "Generate PKCE values and send the user to authorize",
+      "detail": "Create a fresh code verifier per authorization request (43-128 characters from A-Z, a-z, 0-9, -, ., _, ~), hash it with SHA-256 and base64url-encode it as the code challenge. Send the user to https://auth.monday.com/oauth2/authorize with client_id, redirect_uri, state and code_challenge_method=S256 - PKCE is required on every request and plain challenges are rejected. Optional parameters: force_install_if_needed to route through app installation, and subdomain to pin the account for users who belong to several.",
+      "source": "https://developer.monday.com/apps/docs/oauth-2-1"
+    },
+    {
+      "title": "Exchange the code for tokens",
+      "detail": "POST to https://auth.monday.com/oauth_ms/oauth/token from your backend with grant_type=authorization_code, client_id, client_secret, code, redirect_uri and code_verifier; JSON and form-encoded bodies both work, and credentials can go in the body or as HTTP Basic. The code is single-use and valid for 10 minutes, including when the exchange fails - a rejected exchange means sending the user through authorization again. The response carries access_token, refresh_token, token_type, expires_in, scope and region.",
+      "source": "https://developer.monday.com/apps/docs/oauth-2-1"
+    },
+    {
+      "title": "Refresh before expiry, and treat the refresh token as single-use",
+      "detail": "Refresh proactively using expires_in or the JWT's exp claim rather than a hardcoded lifetime. Every refresh returns a new access token and a new refresh token, so store the new pair immediately and discard the old one. Re-sending the same refresh token within the short retry window returns the same new pair; after that, reuse returns invalid_grant and revokes every token issued for that authorization, forcing the user to authorize again. Let one process refresh per user at a time, and on a 401 refresh once and retry rather than looping.",
+      "source": "https://developer.monday.com/apps/docs/oauth-2-1"
+    },
+    {
+      "title": "Revoke on disconnect, and know what uninstall does",
+      "detail": "POST https://auth.monday.com/oauth_ms/oauth/revoke with the token, client_id and client_secret. Revoking a refresh token (or any token without a token_type_hint) kills the whole authorization; revoking an access token with token_type_hint=access_token only stops the access tokens and leaves the refresh token able to mint new ones. Following RFC 7009 the endpoint also returns success for unknown or already-revoked tokens. Uninstalls revoke the app's tokens for that account automatically, so the endpoint is for in-app disconnects.",
+      "source": "https://developer.monday.com/apps/docs/oauth-2-1"
+    },
+    {
+      "title": "If listing: submit to the marketplace",
+      "detail": "The marketplace path has four phases. Prepare against the listing guidelines and review checklist plus the marketplace and developer terms; publish the app from the Share tab to get the auth.monday.com link; complete the submission form in the Developer Center's Submit app tab. The review team assesses product, engineering, security, privacy, content, assets, support, documentation and legal, and reports gaps on a monday board you are invited to, so expect a back-and-forth rather than a single verdict. Initial response is within 72 business hours.",
+      "source": "https://developer.monday.com/apps/docs/submit-your-app"
+    }
+  ],
+  "human_must_do": [
+    "Create the app in the Developer Center and hold the client secret and signing secret",
+    "Choose the scope set up front and register redirect URLs",
+    "For marketplace listing: complete the review checklist, publish from the Share tab, submit the form, and work the review board until approval",
+    "Keep the marketplace SLA commitments after listing (support, updates, ongoing compliance)"
+  ],
+  "agent_can_do": [
+    "Implement the OAuth 2.1 flow with PKCE and rotate refresh tokens safely on a schedule",
+    "Call the monday API with the bearer token and handle 401 by refreshing once",
+    "Revoke tokens on in-app disconnect and track the region returned with each token set",
+    "Read the authorization server metadata at auth.monday.com/.well-known/oauth-authorization-server instead of hardcoding endpoints"
+  ],
+  "common_blockers": [
+    {
+      "problem": "A refresh returns invalid_grant and every token for the user stops working.",
+      "solution": "The refresh token was reused outside the short retry window (or it expired or was revoked). monday revokes the whole authorization on reuse. Send the user through the authorization flow again and stop retrying the refresh."
+    },
+    {
+      "problem": "The authorization request is rejected and the user never comes back to the app.",
+      "solution": "For an unknown client_id, a redirect_uri that does not exactly match a registered URL, or missing PKCE parameters, monday shows the error on its own page and does not redirect. Check the registered redirect URLs and that code_challenge plus code_challenge_method=S256 are present."
+    },
+    {
+      "problem": "Adding a permission later breaks the flow or forces users to re-consent.",
+      "solution": "Scopes are part of an app version: adding one needs a new app version, and users must approve the added scopes. Request the full set you will need up front."
+    },
+    {
+      "problem": "A legacy app's tokens stop working on newer API versions.",
+      "solution": "Starting with API version 2027-04 the monday API accepts only OAuth 2.1 tokens; OAuth 2.0 apps must migrate, and the legacy flow's tokens never expire, so the migration also changes token handling."
+    },
+    {
+      "problem": "Users with several monday accounts authorize the wrong one.",
+      "solution": "By default the user picks an account from a dropdown. Pin it with the subdomain parameter (account slug), or build the authorization URL on the account's own subdomain - the latter still lets the user switch accounts."
+    },
+    {
+      "problem": "A marketplace submission is declined or stalls.",
+      "solution": "Initial response is within 72 business hours, then duration depends on app type, size, features and how fast you clear the review board. Apps that do not show clear, unique value or that replicate existing marketplace apps can be declined, and apps built primarily on no-code platforms or AI-generated 'vibe code' are not eligible for marketplace approval."
+    }
+  ],
+  "nuances": [
+    "OAuth 2.1 is the default and cannot be turned off for new apps - PKCE is mandatory rather than recommended, and refresh tokens rotate on every use. That is stricter than most providers in this library, where PKCE is optional or only required for public clients.",
+    "Access tokens are JWTs with an exp claim, but monday tells integrators not to hardcode lifetimes: the documented example shows expires_in 86400 while the guidance is to read the value.",
+    "Refresh rotation has a deliberate retry window: re-sending the same refresh token shortly after a network error returns the same new pair instead of revoking. That makes naive retries survivable but makes a distributed refresh loop dangerous.",
+    "The authorization server publishes RFC 8414 metadata, including a registration_endpoint that the docs say is used by MCP clients - so dynamic client registration exists on this platform even though the app-registration path described for humans is the Developer Center.",
+    "App versions gate scope changes and marketplace releases, so versioning is part of the integration design, not just a deployment detail.",
+    "Cross-account distribution without review is the Share tab's app link; the marketplace listing is a separate, optional review path with its own ongoing obligations.",
+    "The marketplace policy excluding no-code and AI-generated apps is worth reading before an agent-built integration is submitted - the review team can decline on that basis."
+  ],
+  "uncertainties": [
+    "Actual access-token and refresh-token lifetimes per app type are not published on the pages reviewed; the docs give an example expires_in of 86400 and say to read the value at runtime.",
+    "Rate limits for the OAuth endpoints (as opposed to the GraphQL API) are not documented on the pages reviewed.",
+    "What limits, if any, apply to distributing an app through the Share link rather than the marketplace is not stated beyond the Developer Center's one-line description.",
+    "No total marketplace review duration is published beyond the 72-business-hour initial response."
+  ],
+  "difficulty_reason": "The console is a handful of tabs - credentials, scopes and redirects, app versions, share, submit - but the integration work is heavier than a typical authorization-code flow: PKCE is mandatory, tokens expire and refresh tokens rotate single-use, scopes are versioned, and legacy apps carry a hard migration deadline. None of it is individually hard; together it is more than one form.",
+  "difficulty": "medium",
+  "setup_time": "minutes to register an app and copy credentials; the integration work is the flow itself (PKCE, proactive refresh with rotation) plus a new app version whenever the scope set changes",
+  "approval": {
+    "required": false,
+    "requirement": "optional",
+    "kind": "Building, installing on your own account, and sharing an app link with other monday.com accounts are all self-serve in the Developer Center with no review. The only review is the optional marketplace listing: a four-phase process in which a review team evaluates the app on product, engineering, security, privacy, content, assets, support, documentation and legal grounds, with gaps reported on a shared monday board and approval granted once they are resolved.",
+    "wait": "An initial response is documented as within 72 business hours of submission; after that the duration depends on the app type, size, features and how quickly the submitter clears the review board items. No total timeline is published.",
+    "notes": "Submissions without clear, unique value - or that substantially replicate existing marketplace apps - can be declined, and apps built primarily on no-code platforms or AI-generated 'vibe code' are not eligible for marketplace approval. Approval also brings ongoing obligations (support, updates, continued compliance) rather than being a one-time gate.",
+    "wait_basis": "documented",
+    "wait_short": "none to build or share an app link; marketplace listing gets an initial response within 72 business hours"
+  },
+  "evidence": [
+    {
+      "claim": "All new apps use OAuth 2.1 and it cannot be turned off for them; the flow requires PKCE, issues expiring access tokens and rotating refresh tokens, and uses authorization, token and revocation endpoints at auth.monday.com with S256 as the only supported code challenge method.",
+      "source": "https://developer.monday.com/apps/docs/oauth-2-1",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "PKCE is required for every authorization request with a fresh code verifier of 43-128 unreserved characters, and plain code challenges are rejected.",
+      "source": "https://developer.monday.com/apps/docs/oauth-2-1",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Authorization codes are single-use and valid for 10 minutes, including when the exchange fails, and the token endpoint accepts JSON or form-encoded bodies with client credentials in the body or as HTTP Basic.",
+      "source": "https://developer.monday.com/apps/docs/oauth-2-1",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Refresh tokens rotate and are single-use: every refresh returns a new refresh token, a repeat within a short retry window returns the same pair, and reuse after that returns invalid_grant and revokes every token issued for that authorization.",
+      "source": "https://developer.monday.com/apps/docs/oauth-2-1",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Revoking a refresh token (or a token without a token_type_hint) revokes the whole authorization, while revoking an access token with token_type_hint=access_token leaves the refresh token working; the endpoint follows RFC 7009 and returns success for unknown tokens; uninstalls revoke tokens automatically.",
+      "source": "https://developer.monday.com/apps/docs/oauth-2-1",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The authorization server publishes RFC 8414 metadata at auth.monday.com/.well-known/oauth-authorization-server including scopes_supported, S256-only code challenges, and a registration_endpoint used by MCP clients.",
+      "source": "https://developer.monday.com/apps/docs/oauth-2-1",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Scopes and redirect URLs are configured in the OAuth & Permissions tab; adding scopes later requires a new app version and user approval; redirect_uri must exactly match a registered URL; OAuth 2.1 redirect URLs must be HTTPS except localhost during development; a subdomain parameter pins the account for multi-account users.",
+      "source": "https://developer.monday.com/apps/docs/oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Starting with API version 2027-04 the monday API accepts only OAuth 2.1 tokens, so apps still on the legacy OAuth 2.0 flow must migrate.",
+      "source": "https://developer.monday.com/apps/docs/oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The Developer Center is reached from the profile menu; Admins and Members can create apps, Guests can only view apps they collaborate on, and Viewers cannot access it; the General settings App credentials tab holds the client ID, client secret, signing secret and app ID.",
+      "source": "https://developer.monday.com/apps/docs/the-developer-center",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The Developer Center's Manage section provides Install app, Share app (publish so other monday.com accounts can install it) and Submit to marketplace; the Submit tab does not appear once an app is approved for the marketplace.",
+      "source": "https://developer.monday.com/apps/docs/the-developer-center",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Marketplace approval is a four-phase process with an initial response within 72 business hours, review against product, engineering, security, privacy, content, assets, support, documentation and legal criteria, feedback delivered on a monday board, and possible decline for apps without clear unique value or that replicate existing marketplace apps.",
+      "source": "https://developer.monday.com/apps/docs/submit-your-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "New apps built primarily using no-code platforms or AI-generated 'vibe code' are not eligible for marketplace approval.",
+      "source": "https://developer.monday.com/apps/docs/submit-your-app",
+      "status": "docs-supported"
+    }
+  ]
+}
