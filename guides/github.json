@@ -34,7 +34,8 @@
     },
     {
       "title": "Decide on device flow and token expiry",
-      "detail": "Enable Device Flow only if your app will use it. Expire user access tokens is enabled by default; leave it on unless your code cannot yet handle short-lived tokens."
+      "detail": "Enable Device Flow only if your app will use it. Expire user access tokens is enabled by default; leave it on unless your code cannot yet handle short-lived tokens.",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app"
     },
     {
       "title": "Register and copy credentials",
