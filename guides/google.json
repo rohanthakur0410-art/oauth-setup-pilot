@@ -19,7 +19,8 @@
   "steps": [
     {
       "title": "Create a Cloud project and OAuth client",
-      "detail": "In Google Cloud Console, create a project, configure the OAuth consent screen (branding: app name, support email, home page, privacy policy link), and create OAuth client IDs on the Clients page."
+      "detail": "In Google Cloud Console, create a project, configure the OAuth consent screen (branding: app name, support email, home page, privacy policy link), and create OAuth client IDs on the Clients page.",
+      "source": "https://console.cloud.google.com/apis/credentials"
     },
     {
       "title": "Stay in Testing while building",
