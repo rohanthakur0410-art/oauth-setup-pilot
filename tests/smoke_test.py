@@ -40,9 +40,10 @@ def test_guides_schema():
         sources = {ev["source"] for ev in g["evidence"]}
         for st in g["steps"]:
             assert st.get("title") and st.get("detail"), f"{g['slug']}: incomplete step"
-            if st.get("source"):
-                assert st["source"] in sources, (
-                    f"{g['slug']}: step cites a page that is not in evidence: {st['source']}")
+            assert st.get("source"), (
+                f"{g['slug']}: step has no source: {st.get('title')}")
+            assert st["source"] in sources, (
+                f"{g['slug']}: step cites a page that is not in evidence: {st['source']}")
     print("guides schema OK")
 
 def test_library_consistency():
