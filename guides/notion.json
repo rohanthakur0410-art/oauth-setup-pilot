@@ -19,7 +19,8 @@
   "steps": [
     {
       "title": "Create a connection",
-      "detail": "Go to the connections dashboard (notion.so/developers/connections - the old /my-integrations URL now redirects here) and create a public connection."
+      "detail": "Go to the connections dashboard (notion.so/developers/connections - the old /my-integrations URL now redirects here) and create a public connection.",
+      "source": "https://www.notion.so/my-integrations"
     },
     {
       "title": "Choose installation scope carefully",
@@ -28,7 +29,8 @@
     },
     {
       "title": "Configure OAuth",
-      "detail": "Set the redirect URI(s), copy the client ID and secret, and your OAuth flow is ready to use - no approval gate."
+      "detail": "Set the redirect URI(s), copy the client ID and secret, and your OAuth flow is ready to use - no approval gate.",
+      "source": "https://developers.notion.com/guides/get-started/marketplace-listing"
     },
     {
       "title": "(Optional) Build the Marketplace listing",
