@@ -19,7 +19,8 @@
   "steps": [
     {
       "title": "Create the app",
-      "detail": "Go to api.slack.com/apps and create a new app in your development workspace. Configure the OAuth scopes your features actually use."
+      "detail": "Go to api.slack.com/apps and create a new app in your development workspace. Configure the OAuth scopes your features actually use.",
+      "source": "https://api.slack.com/apps"
     },
     {
       "title": "Enable public distribution",
