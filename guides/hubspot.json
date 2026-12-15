@@ -19,7 +19,8 @@
   "steps": [
     {
       "title": "Create a developer account and app",
-      "detail": "Sign up for a HubSpot developer account, create a public app, and configure OAuth - public apps must use OAuth as their sole authorization method."
+      "detail": "Sign up for a HubSpot developer account, create a public app, and configure OAuth - public apps must use OAuth as their sole authorization method.",
+      "source": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements"
     },
     {
       "title": "Get three real installs",
