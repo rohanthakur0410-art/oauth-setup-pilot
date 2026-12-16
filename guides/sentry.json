@@ -1,0 +1,153 @@
+{
+  "app_name": "Sentry",
+  "slug": "sentry",
+  "website": "https://sentry.io",
+  "developer_console": "https://sentry.io/settings/developer-settings/",
+  "generated": false,
+  "last_validated": "2026-12-16",
+  "summary": "Sentry's integration platform has two shapes and only one of them involves an approval. Internal integrations are created in Organization Settings > Integrations > Custom Integrations and get an org-wide auth token immediately - no OAuth flow, no review, auto-installed on the organization, up to 20 non-expiring tokens you can revoke by hand. Public integrations are built in the same place, start unpublished (visible only to the creating organization), and can be published to every Sentry user only after a review that the docs describe as typically taking 4-5 weeks. The traps are the two token models (integration installation tokens that expire every eight hours versus the OAuth2 authorization-code tokens that last 30 days), organization scoping at consent time, and a publication form that is auto-rejected without review if it is incomplete.",
+  "requirements": [
+    "A Sentry organization where you have access to Organization Settings (creating a custom integration is an org-level action)",
+    "For a public integration: a webhook URL and/or redirect URL, a logo, a description, a documentation link, a support email and a video of the install and setup flow",
+    "For the OAuth2 path: the client ID and client secret from the integration's configuration",
+    "A decision on the shape - internal (org token, no OAuth) or public (installation OAuth, publishable)"
+  ],
+  "steps": [
+    {
+      "title": "Choose internal or public",
+      "detail": "Go to Organization Settings > Integrations > Custom Integrations and pick the shape. Internal integrations are for one organization and skip OAuth entirely - Sentry issues an org-wide auth token as soon as the integration is saved, and creating the integration installs it on that organization automatically. Public integrations are for every Sentry user and start unpublished, visible only to the organization that created them.",
+      "source": "https://docs.sentry.io/integrations/integration-platform/internal-integration/"
+    },
+    {
+      "title": "Configure webhooks, UI components, alerts and permissions",
+      "detail": "Set the webhook URL to receive events (alert actions need it), optionally add UI components and enable Alert Action so the integration appears in alert rules, and choose the permissions (scopes) it needs - scopes are applied to every token issued to the integration, and for public integrations users approve them at install time.",
+      "source": "https://docs.sentry.io/integrations/integration-platform/"
+    },
+    {
+      "title": "Implement installation and the grant exchange (public integrations)",
+      "detail": "After a user installs and approves permissions, Sentry generates a grant code and installation ID and either posts an installation.created webhook or redirects the browser to your redirect URL with code, installationId, orgSlug and state. Exchange the code at https://sentry.io/api/0/sentry-app-installations/{installation_id}/authorizations/ with grant_type=authorization_code, client_id and client_secret to get a token and refresh token, then store them against the installation.",
+      "source": "https://docs.sentry.io/integrations/integration-platform/public-integration/"
+    },
+    {
+      "title": "Or use the plain OAuth2 authorization-code flow",
+      "detail": "Sentry also documents a standard OAuth2 flow for third-party apps: send users to https://sentry.io/oauth/authorize/ with client_id, response_type=code, a space-separated scope list, and optionally redirect_uri, state and a PKCE challenge (code_challenge_method=S256), then POST to https://sentry.io/oauth/token/ with grant_type=authorization_code and code_verifier if PKCE was used. The response carries access_token, refresh_token, expires_in and the user's id, name and email.",
+      "source": "https://docs.sentry.io/api/auth/"
+    },
+    {
+      "title": "Handle the token lifetimes you actually got",
+      "detail": "The two paths differ. OAuth2 access tokens from /oauth/token/ expire after 30 days and are refreshed with grant_type=refresh_token. Tokens minted for a public integration installation expire every eight hours and are refreshed against the sentry-app-installations endpoint, with a documented manual-refresh option using a JWT signed with your client secret when a refresh response is lost in transit. Internal integration tokens do not expire automatically.",
+      "source": "https://docs.sentry.io/api/auth/"
+    },
+    {
+      "title": "If publishing: fill the form, then wait for review",
+      "detail": "In Settings > Developer Settings, click Publish next to the public integration and complete the publication form: description and benefits, a one-liner for the directory, category, documentation link, support email and a video showing installation, setup and user flow. The request goes to the integrations platform team, review typically takes 4-5 weeks, and the outcome arrives by email. Incomplete or improperly filled forms can be rejected automatically without review, and Sentry reserves the right to remove an integration at its discretion.",
+      "source": "https://www.sentry.help/en/articles/13964035-how-to-submit-a-public-integration-publication-request-in-sentry"
+    }
+  ],
+  "human_must_do": [
+    "Create the custom integration in Organization Settings and choose internal versus public",
+    "Pick the permission set, webhook URL and (for public) the redirect URL and logo",
+    "For publication: write the description, one-liner, docs page, support email and demo video, then submit and answer review email",
+    "Rotate internal integration tokens manually when needed - they do not expire on their own"
+  ],
+  "agent_can_do": [
+    "Implement the installation grant exchange and the OAuth2 authorization-code flow, including PKCE",
+    "Refresh installation tokens inside their eight-hour lifetime and OAuth2 tokens before 30 days",
+    "Verify webhook signatures and use the org-scoped token against the REST API",
+    "Read the permissions list and map required scopes to endpoints"
+  ],
+  "common_blockers": [
+    {
+      "problem": "A public integration works for the building organization but nobody else can see it.",
+      "solution": "Public integrations start unpublished and only the creating organization can see or install them. Publish from Settings > Developer Settings, which requires the review to pass before other users can install it."
+    },
+    {
+      "problem": "API calls start failing about eight hours after a successful install.",
+      "solution": "Installation tokens expire every eight hours. Refresh them on a schedule against the sentry-app-installations authorizations endpoint rather than waiting for a 401; if a refresh response is lost, use the documented manual refresh with a JWT signed by the client secret."
+    },
+    {
+      "problem": "The token cannot reach another organization the user belongs to.",
+      "solution": "Access is scoped to the organization the user selected during the OAuth flow - /api/0/organizations/ returns only that one. Ask the user to install again for each organization they need."
+    },
+    {
+      "problem": "The publication request is rejected without a review.",
+      "solution": "Incomplete or improperly filled submission forms can be rejected automatically. Fill every field - description, one-liner, category, documentation link, support email and video - before submitting."
+    },
+    {
+      "problem": "An internal integration token stops working after someone leaves or rotates it.",
+      "solution": "Internal integration tokens do not expire automatically, so a dead token was revoked or replaced. Up to 20 tokens can exist per internal integration; create a new one under Custom Integrations and update the deployment."
+    }
+  ],
+  "nuances": [
+    "Two token models coexist and are easy to mix up: OAuth2 tokens from /oauth/token/ live 30 days, while installation tokens for a public integration expire every eight hours. The docs describe both on different pages.",
+    "Internal integrations are the cheapest path to API access for a single organization - no OAuth flow, no consent screen, no review, and a token issued at creation.",
+    "The publication review is a listing gate, not a build gate: the integration is fully functional for its own organization the whole time.",
+    "Sentry documents a device authorization flow alongside the authorization-code flow, which matters for CLI-style clients.",
+    "By submitting for publication the developer accepts that Sentry may remove the integration at its discretion, so the listing is not a permanent entitlement."
+  ],
+  "uncertainties": [
+    "Whether the 4-5 week figure is an average or a worst case is not stated; the help article calls it typical and gives no commitment.",
+    "The relationship between the 30-day OAuth2 access tokens and the eight-hour installation tokens is described on separate pages without an explicit statement of which flows issue which - verify against the integration type before hardcoding a refresh cadence.",
+    "Rate limits for the OAuth and installation endpoints are not documented on the pages reviewed.",
+    "Whether internal integrations can later be converted into public integrations is not stated on the pages reviewed."
+  ],
+  "difficulty_reason": "An internal integration is a few fields and an immediate token, but the public path adds installation semantics - grant code exchange against an installation ID, webhooks, an eight-hour token lifetime, an external install URL and a publication form - and the platform documentation splits those pieces across four pages. No step is individually hard; keeping the two token models straight is the work.",
+  "difficulty": "medium",
+  "setup_time": "minutes for an internal integration with a working token; the public path is the integration build itself plus a publication review that typically takes 4-5 weeks",
+  "approval": {
+    "required": false,
+    "requirement": "optional",
+    "kind": "Internal integrations need no review at all: create one in Organization Settings and it is installed on your organization with a token immediately. Public integrations are built the same way and stay usable by their own organization without review; publishing them to all Sentry users is the reviewed step, submitted with the Publish button in Settings > Developer Settings and reviewed by the Sentry integrations platform team.",
+    "wait": "Review typically takes 4-5 weeks, with the outcome sent by email; the help article presents this as typical rather than a committed SLA.",
+    "notes": "The publication form must be complete - description, one-liner, category, documentation link, support email and a video of installation and setup - or it can be rejected automatically without review. By submitting, the developer agrees Sentry may remove the integration at its discretion.",
+    "wait_basis": "estimate",
+    "wait_short": "none for internal or self-org public integrations; publication review typically 4-5 weeks"
+  },
+  "evidence": [
+    {
+      "claim": "Custom integrations are created in Organization Settings > Integrations > Custom Integrations, choosing internal (organization-only) or public (publishable to all Sentry users); configuration covers webhooks, UI components, alert actions and permissions, and scopes are applied to every token issued to the integration.",
+      "source": "https://docs.sentry.io/integrations/integration-platform/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Internal integrations do not require an OAuth flow: an org-wide auth token is issued immediately after creation, creating the integration installs it on the organization, and up to 20 tokens can exist per integration with no automatic expiry but manual revocation.",
+      "source": "https://docs.sentry.io/integrations/integration-platform/internal-integration/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Public integrations start unpublished, visible and installable only by the creating organization, and can be submitted for approval to publish; installation produces a grant code and installation ID delivered by the installation.created webhook or the redirect URL along with orgSlug and state.",
+      "source": "https://docs.sentry.io/integrations/integration-platform/public-integration/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The grant code is exchanged at /api/0/sentry-app-installations/{installation_id}/authorizations/ with grant_type=authorization_code, client_id and client_secret, returning a token and refresh token; public integrations can also be installed through a fixed external-install URL.",
+      "source": "https://docs.sentry.io/integrations/integration-platform/public-integration/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Public integration installation tokens automatically expire every eight hours and must be refreshed, with a documented manual refresh path using a JWT signed with the client secret when a refresh response is lost.",
+      "source": "https://docs.sentry.io/integrations/integration-platform/public-integration/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The publication process starts with the Publish button next to the integration, which notifies integrations-platform@sentry.io for review.",
+      "source": "https://docs.sentry.io/integrations/integration-platform/public-integration/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Sentry supports OAuth2 with the authorization-code grant: authorize at https://sentry.io/oauth/authorize/ with client_id, response_type=code, scope and optional redirect_uri, state and PKCE (S256), and exchange at https://sentry.io/oauth/token/ with code_verifier when PKCE was used.",
+      "source": "https://docs.sentry.io/api/auth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "OAuth2 access tokens expire after 30 days and are refreshed with grant_type=refresh_token; tokens are scoped to the organization the user selected during the flow, so /api/0/organizations/ returns only that organization; personal tokens live under Account Settings > Developer Settings > Personal Tokens.",
+      "source": "https://docs.sentry.io/api/auth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Publishing requires a complete form - description, one-liner, category, documentation link, support email and a video of installation, setup and user flow - submitted from Settings > Developer Settings; review typically takes 4-5 weeks, incomplete forms may be rejected automatically without review, and Sentry may remove an integration at its discretion.",
+      "source": "https://www.sentry.help/en/articles/13964035-how-to-submit-a-public-integration-publication-request-in-sentry",
+      "status": "docs-supported"
+    }
+  ]
+}
