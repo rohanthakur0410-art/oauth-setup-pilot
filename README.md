@@ -77,7 +77,10 @@ Run the checks:
 ```bash
 python3 tests/smoke_test.py        # schema, parsers, routes - no keys needed
 python3 scripts/check_sources.py   # liveness-checks every evidence URL in the library
+python3 scripts/check_sources.py --max-age-days 120   # also fails if a guide has gone 120 days without re-validation
 ```
+
+The link check also prints library freshness from each guide's `last_validated` date - oldest guides, median age, and (with `--max-age-days`) the ones that have gone stale - because a URL that still resolves is not the same as a claim that is still current.
 
 ## Deploy (Render, free plan)
 
