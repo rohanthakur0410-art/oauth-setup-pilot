@@ -81,6 +81,16 @@ python3 scripts/check_sources.py   # liveness-checks every evidence URL in the l
 python3 scripts/check_sources.py --max-age-days 120   # also fails if a guide has gone 120 days without re-validation
 ```
 
+## Adding a library guide
+
+A guide is three edits that have to land together, because `tests/smoke_test.py` checks that they agree:
+
+1. `guides/<slug>.json` - the guide itself, with a `source` on every step and every source also listed in `evidence`.
+2. `README.md` - the library count, the table row in alphabetical order, and the one-line entry in the difficulty-rubric paragraph.
+3. `WALKTHROUGH.md` - the guide counts in the prose.
+
+Land all three in a single commit; a squash-merged pull request is the simplest way. Pushing them as three separate commits leaves CI failing in between, because the consistency test compares the docs against `guides/` on every commit - which is the test doing its job, not a flaky build.
+
 The link check also prints library freshness from each guide's `last_validated` date - oldest guides, median age, and (with `--max-age-days`) the ones that have gone stale - because a URL that still resolves is not the same as a claim that is still current.
 
 ## Deploy (Render, free plan)
