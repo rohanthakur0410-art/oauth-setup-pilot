@@ -1,0 +1,150 @@
+{
+  "app_name": "Box",
+  "slug": "box",
+  "website": "https://www.box.com",
+  "developer_console": "https://app.box.com/developers/console",
+  "generated": false,
+  "last_validated": "2026-12-18",
+  "summary": "Box is one of the shortest OAuth setups in this library: open the Developer Console, create a Platform App with the User app type, and the client ID and secret are there with a Configuration page for redirect URIs, scopes and CORS domains. Nothing about building or running the app is reviewed - the only approval is publishing it to Box Integrations (the App Center), where the Box Partner team reviews the submission with no committed timeline. The traps are structural: the app type is fixed at creation, so a User app can never become a Server app (or the reverse); redirect URIs are matched exactly; and scopes only work in combination with the signed-in user's own permissions, so a correctly scoped call can still fail on the user's access.",
+  "requirements": [
+    "Access to the Box Developer Console - either through a Box enterprise account or a free developer account",
+    "A redirect URI that is HTTPS, or HTTP only for localhost or a loopback address, matching exactly what the app registers",
+    "Application scopes chosen in the console, since a call succeeds only when both the app's scopes and the user's permissions allow it",
+    "A contact email you are happy to make public if you publish, plus screenshots, an icon, descriptions and an Add-button URL for a listing"
+  ],
+  "steps": [
+    {
+      "title": "Create a Platform App and pick the app type",
+      "detail": "In the Developer Console choose New App and select the type: User for apps where people link their own Box accounts through OAuth 2.0, or Server for backend services (which then chooses between Client Credentials Grant and JWT). The choice is permanent - an OAuth 2.0 app cannot later be switched to Server authentication, or the reverse - so a wrong pick means creating a new app.",
+      "source": "https://developer.box.com/guides/applications/platform-apps/create"
+    },
+    {
+      "title": "Configure redirect URIs, scopes and CORS",
+      "detail": "On the Configuration page, add one or more OAuth 2.0 redirect URIs and select the application scopes. Redirect matching is exact: the redirect_uri in the authorization request must equal a registered URI, HTTPS is required except for localhost or loopback (where any port is allowed), and duplicate URIs cannot be saved. Choose scopes deliberately - they are the ceiling for every token the app issues.",
+      "source": "https://developer.box.com/guides/authentication/oauth2/oauth2-setup"
+    },
+    {
+      "title": "Send the user through the authorization flow",
+      "detail": "Build the authorization URL from the client ID and a registered redirect URI, send the user to Box, and let them sign in and approve the scopes. Box redirects back to the redirect URI with a short-lived authorization code; exchange that code plus the client secret for an access token and a refresh token. The token belongs to the person who signed in, so the app reaches exactly the content that user owns or collaborates on.",
+      "source": "https://developer.box.com/guides/authentication/oauth2"
+    },
+    {
+      "title": "Check both layers before blaming the token",
+      "detail": "A call succeeds only when the app's scopes and the authenticated user's own Box permissions both allow the action - an app set up to read files still fails if the user cannot read that file, and vice versa. Scope problems and permission problems surface the same way from the caller's side, so log which layer rejected the request.",
+      "source": "https://developer.box.com/guides/api-calls/permissions-and-errors/scopes"
+    },
+    {
+      "title": "Set the purpose and public-facing details",
+      "detail": "The Configuration page also asks for the app's purpose (Automation, Custom Portal, Integration and so on, with follow-up questions depending on the choice), and the General settings carry a contact email that becomes publicly visible once the app is published - swap the developer default for a support address before listing.",
+      "source": "https://developer.box.com/guides/applications/platform-apps/create"
+    },
+    {
+      "title": "If listing: publish to Box Integrations",
+      "detail": "Publishing is the only approval step. The app must be production-ready and use OAuth 2.0 (Integrations do not accept any other authentication method). In the Developer Console open the app's Publishing tab, read the submission checklist and confirm it, fill in categories, short and long descriptions, the Add-button URL, screenshots and an icon, preview the listing, then Submit for Approval - which notifies the Box Partner team. Unpublishing is available from the same tab once approved.",
+      "source": "https://developer.box.com/guides/applications/integrations"
+    }
+  ],
+  "human_must_do": [
+    "Create the Platform App and commit to the app type, since it cannot be changed later",
+    "Register redirect URIs and select scopes in the console",
+    "Swap the contact email for a support address and prepare listing assets before publishing",
+    "Submit for approval and answer the Box Partner team if you want a Box Integrations listing",
+    "In enterprise deployments, an admin may need to authorize the app in the Admin Console depending on the authentication method and enterprise settings"
+  ],
+  "agent_can_do": [
+    "Implement the authorization-code exchange and refresh loop against the registered redirect URI",
+    "Map required endpoints to the minimal scope set and explain scope-versus-permission failures",
+    "Prepare listing copy and assets, and drive the Publishing-tab form",
+    "Distinguish user-auth (OAuth 2.0) from server-auth flows when planning an integration"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The app was created with the wrong type and cannot be switched.",
+      "solution": "App type is fixed at creation: an OAuth 2.0 User app cannot become a Server app. Create a new app with the intended type and move the configuration across."
+    },
+    {
+      "problem": "Authorization fails with a redirect_uri error.",
+      "solution": "The redirect URI must exactly equal one registered in the console - HTTPS except localhost or loopback, where any port is allowed. Add the exact URI, and remember duplicate URIs cannot be saved."
+    },
+    {
+      "problem": "A correctly scoped call is rejected.",
+      "solution": "Scopes are only half the check. The signed-in user must also have permission on the file or folder, so verify the user's access before assuming the token is at fault."
+    },
+    {
+      "problem": "The app works for its developer but not for other enterprises.",
+      "solution": "Nothing is reviewed to build or run the app, but enterprise admins can require authorization of apps in the Admin Console depending on the authentication method and settings. Expect an admin step in customer deployments."
+    },
+    {
+      "problem": "The listing submission seems to sit with no response.",
+      "solution": "The Publishing tab hands the request to the Box Partner team, and the docs give no timeline - review happens 'as soon as possible'. Check the Publishing tab status and email integrate@box.com for questions."
+    }
+  ],
+  "nuances": [
+    "App type is immutable, which is unusual in this library: most providers let you change an app between flows, Box does not.",
+    "Redirect matching is exact-string, with the single relaxation that localhost and loopback URIs may use any port.",
+    "Scopes are a ceiling configured in the console, and the user's own Box permissions are a second, independent gate - the same two-layer model as Salesforce and Google, but with no review layer on top.",
+    "Publishing requires OAuth 2.0 specifically: an app built with server-side JWT or Client Credentials Grant cannot be listed in Box Integrations as-is.",
+    "The contact email becomes publicly visible on publication, so the developer default is a privacy leak waiting to happen.",
+    "Box separates user-auth and server-auth into different app types rather than different scopes, which changes how you plan a mixed integration."
+  ],
+  "uncertainties": [
+    "Token lifetimes and refresh-token rotation are not stated on the pages reviewed; Box documents them on a token page that was not located in this pass, so verify before hardcoding a refresh cadence.",
+    "No review timeline is published for the Box Integrations approval - the docs say the Partner team reviews as soon as possible.",
+    "'No review to build' rests on the absence of any review step in the create and setup documentation plus a Box staff reply in the developer community; no docs page states it affirmatively.",
+    "Whether publishing has any eligibility bar beyond a production-ready OAuth 2.0 app (partner agreement, commercial terms) is not documented on the pages reviewed."
+  ],
+  "difficulty_reason": "Registration is a short console form - app type, redirect URIs, scopes, CORS domains - and the flow is a textbook authorization-code exchange. There is no developer program to join, no review to build, and the only multi-surface work is optional publishing. The one trap, the immutable app type, is a decision rather than a hard step.",
+  "difficulty": "easy",
+  "setup_time": "minutes to register a User app and get a client ID and secret; the integration work is the standard authorization-code exchange, and publishing is a separate optional submission",
+  "approval": {
+    "required": false,
+    "requirement": "optional",
+    "kind": "Building and running a Box app needs no review: create a Platform App in the Developer Console, configure it, and use it against your own or your enterprise's content. The one approval is publishing the app to Box Integrations, submitted from the app's Publishing tab and reviewed by the Box Partner team. Separately, enterprise admins can require that apps be authorized in the Admin Console depending on the authentication method and enterprise settings.",
+    "wait": "No timeline is documented for the Integrations review; the docs say the Partner team is notified on submission and reviews as soon as possible.",
+    "notes": "Publishing requires a production-ready app using OAuth 2.0 - Integrations do not support any other authentication method - plus a completed submission form with categories, descriptions, an Add-button URL, screenshots and an icon. Approved apps can be unpublished from the same tab.",
+    "wait_basis": "unknown",
+    "wait_short": "none to build or run; Box Integrations listing reviewed with no published timeline"
+  },
+  "evidence": [
+    {
+      "claim": "A Platform App is created from the Developer Console with New App and an app type: User for apps where users link their Box accounts, or Server for backend services, which then selects Client Credentials Grant or JWT.",
+      "source": "https://developer.box.com/guides/applications/platform-apps/create",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "For Server apps the ability to switch between Client Credentials Grant and JWT is controlled by an enterprise setting, enabled by default for free developer accounts and disabled by default for enterprises, in which case the method is fixed for the life of the app.",
+      "source": "https://developer.box.com/guides/applications/platform-apps/create",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The contact email is set to the developer by default and becomes publicly visible once the app is published, so it should be changed to a support address; the Configuration page also records the app's purpose.",
+      "source": "https://developer.box.com/guides/applications/platform-apps/create",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "OAuth 2.0 setup requires Developer Console access (or a free developer account); creating a User app then configuring redirect URIs and scopes, and the app type cannot be changed to Server authentication afterwards.",
+      "source": "https://developer.box.com/guides/authentication/oauth2/oauth2-setup",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Redirect URIs are matched exactly; HTTPS is required except for localhost and loopback addresses, which may use any port; multiple URIs are supported and duplicates cannot be saved.",
+      "source": "https://developer.box.com/guides/authentication/oauth2/oauth2-setup",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The OAuth 2.0 flow sends the user to Box to sign in and approve scopes, returns a short-lived authorization code to the redirect URI, and the app exchanges that code plus its client secret for an access token and refresh token scoped to the signed-in user's own content.",
+      "source": "https://developer.box.com/guides/authentication/oauth2",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Application scopes are configured in the Developer Console and a call succeeds only when both the app's scopes and the authenticated user's permissions allow the action.",
+      "source": "https://developer.box.com/guides/api-calls/permissions-and-errors/scopes",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Publishing to Box Integrations requires a production-ready platform app using OAuth 2.0 (no other authentication method is supported), a completed submission checklist and form with categories, descriptions, an Add-button URL, screenshots and an icon, previewed and then submitted for approval to the Box Partner team, with unpublishing available later.",
+      "source": "https://developer.box.com/guides/applications/integrations",
+      "status": "docs-supported"
+    }
+  ]
+}
