@@ -1,0 +1,158 @@
+{
+  "app_name": "Calendly",
+  "slug": "calendly",
+  "website": "https://calendly.com",
+  "developer_console": "https://developer.calendly.com/",
+  "generated": false,
+  "last_validated": "2026-12-19",
+  "summary": "Calendly's OAuth setup is a single form inside the product: Profile menu > Developer > OAuth apps > Create OAuth app, where you give the app a name, exactly one redirect URI, an environment type (Sandbox or Production) and at least one scope. Credentials come back once - client ID, client secret and a webhook signing key - and the client ID is not viewable again either, so the copy step matters. PKCE is mandatory with S256, and the token exchange needs the code verifier plus, for server apps, the client secret over HTTP Basic. Nothing is reviewed: a Sandbox app is for localhost development, a Production app is for real users, and both are self-serve.",
+  "requirements": [
+    "A Calendly account (a free account is enough to create apps) and access to Developer tools in the profile menu, or developer.calendly.com while the account is being migrated",
+    "Exactly one redirect URI per app - HTTPS for Production, HTTPS or http://localhost for Sandbox",
+    "At least one authorization scope selected at creation; new apps start with no API access until scopes are enabled",
+    "A place to store the client secret and webhook signing key immediately, since neither is shown again"
+  ],
+  "steps": [
+    {
+      "title": "Open Developer tools and create an OAuth app",
+      "detail": "In Calendly open the profile menu and choose Developer, then the OAuth apps tab and Create OAuth app. If Developer is missing from the menu, the account has not been migrated yet and apps are managed at developer.calendly.com in the meantime. Choose the authentication type first: OAuth 2.1 for an app that many Calendly users install, or a personal access token for a single-account internal tool.",
+      "source": "https://developer.calendly.com/docs/authentication/create-a-developer-account"
+    },
+    {
+      "title": "Fill the app form: name, one redirect URI, environment, scopes",
+      "detail": "The name accepts letters, numbers, hyphens and spaces. Enter exactly one redirect URI - Sandbox allows HTTPS and http on localhost, Production allows HTTPS only. Pick the environment type: Sandbox for development and testing, Production when the app is ready for real users, and the docs recommend starting with a Sandbox app and creating a second app for Production. Then select at least one scope and create the app.",
+      "source": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app"
+    },
+    {
+      "title": "Copy the client ID, client secret and signing key now",
+      "detail": "Calendly shows the client ID, the client secret and a webhook signing key once, and warns that you cannot view the client secret or signing key again - and at the time of writing the client ID is not viewable again in Developer tools either. Store all three before leaving the screen.",
+      "source": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app"
+    },
+    {
+      "title": "Authorize with PKCE",
+      "detail": "Generate a code verifier, hash it with SHA-256 for the code challenge, and send the user to https://auth.calendly.com/oauth/authorize with client_id, response_type=code, redirect_uri, code_challenge_method=S256 and code_challenge. PKCE is mandatory: a request without a code challenge fails. The user approves, and Calendly redirects back with a code.",
+      "source": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app"
+    },
+    {
+      "title": "Exchange the code for a token",
+      "detail": "POST to https://auth.calendly.com/oauth/token with grant_type=authorization_code, the code, the same redirect_uri, the client_id and the code_verifier. If the app runs on a server, also send the client secret using HTTP Basic with the client ID as username and the secret as password.",
+      "source": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app"
+    },
+    {
+      "title": "Request the right scopes and respect the hierarchy",
+      "detail": "Scopes are read/write pairs per domain, and a write scope implicitly includes the matching read scope. Webhook subscriptions must be scoped by the event family you want, and the app must hold the related read scopes to receive those payloads. An app created without scopes has no API access at all, so the scope set is part of the app's design rather than an afterthought.",
+      "source": "https://developer.calendly.com/docs/authentication/scopes"
+    },
+    {
+      "title": "Edit or delete the app from the same place",
+      "detail": "The pencil icon edits the name, redirect URI, environment type or scopes and saves the change; the trash icon deletes the app with no undo. Editing never re-reveals the client secret or signing key, so a lost secret means creating a new app or rotating through the same edit flow.",
+      "source": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app"
+    }
+  ],
+  "human_must_do": [
+    "Create the OAuth app in Developer tools and store the client ID, secret and signing key immediately",
+    "Decide Sandbox versus Production up front and keep a separate app for real user data",
+    "Choose the scope set, since an app with no scopes can call nothing",
+    "Keep the integration inside Calendly's Developer Policy - no reverse engineering, no circumventing access controls, no unauthorised data use"
+  ],
+  "agent_can_do": [
+    "Implement the PKCE authorization-code flow with S256 and the Basic-auth token exchange",
+    "Map the required API calls to the minimal read/write scope set and explain the write-implies-read hierarchy",
+    "Verify webhook signatures with the signing key and scope subscriptions by event family",
+    "Build the personal-access-token path for single-account internal tools where OAuth is overkill"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The authorization request fails before the user sees a consent screen.",
+      "solution": "PKCE is mandatory with S256 - a request without code_challenge, or with a plain challenge, fails. Regenerate the verifier and challenge for every authorization attempt."
+    },
+    {
+      "problem": "The token exchange is rejected.",
+      "solution": "Send the same redirect_uri used in the authorization request, the exact code_verifier behind the challenge, and - for server apps - the client secret via HTTP Basic with the client ID as username. A missing verifier or a mismatched redirect URI fails the exchange."
+    },
+    {
+      "problem": "The app authenticates but every API call is unauthorised.",
+      "solution": "The app was created without scopes, or the scopes do not cover those endpoints. New apps start with no API access; edit the app and enable the read/write scopes the calls need."
+    },
+    {
+      "problem": "Webhooks arrive empty or not at all.",
+      "solution": "Subscriptions must be scoped by event family and the app needs the related read scopes to receive payloads. Check both the subscription scope and the app's scopes."
+    },
+    {
+      "problem": "The client secret was never stored.",
+      "solution": "It is shown once and cannot be viewed again, and neither can the client ID in Developer tools. Create a new app (or rotate through the edit flow) rather than hunting for the old value."
+    },
+    {
+      "problem": "Local development redirects fail.",
+      "solution": "A Production app only accepts HTTPS redirect URIs. Use a Sandbox app for http://localhost development, and a separate Production app for real users."
+    }
+  ],
+  "nuances": [
+    "Exactly one redirect URI per app - unusual in this library, where most providers allow a list. Multi-environment setups therefore need separate apps.",
+    "The client ID is not re-viewable in Developer tools, not just the secret and signing key, so the credentials screen is a one-shot.",
+    "Scopes are a recent addition to Calendly's platform and new apps start with none, which means an app built before scopes existed behaves differently from a new one.",
+    "Write implies read within a domain, so requesting both is redundant but harmless; the practical risk is the opposite - requesting a write scope you only need to read with.",
+    "Sandbox and Production are separate apps with separate credentials, so a working Sandbox setup does not carry over.",
+    "Calendly publishes an authorization-server metadata document, an OpenAPI spec and an MCP endpoint for its scheduling server, which makes it one of the more agent-friendly providers in the library."
+  ],
+  "uncertainties": [
+    "Access-token and refresh-token lifetimes are not stated on the pages reviewed; the docs point to an FAQ for revocation conditions, which was not reviewed in this pass.",
+    "No review or approval step is documented for creating a Sandbox or Production app; whether a Calendly app-directory listing exists and is reviewed is not covered by the developer docs reviewed here.",
+    "Whether the client ID becomes re-viewable after some product change, and how rotation of a lost secret is meant to work, is not documented beyond creating a new app.",
+    "Rate limits for the OAuth endpoints are not documented on the pages reviewed."
+  ],
+  "difficulty_reason": "One console form - name, one redirect URI, environment type, scopes - issues credentials immediately, and the flow is a standard authorization-code exchange with PKCE. The only friction is care: PKCE is mandatory, the credentials are shown once, and an app with no scopes can call nothing.",
+  "difficulty": "easy",
+  "setup_time": "minutes: one form issues the credentials and the flow is a standard PKCE authorization-code exchange",
+  "approval": {
+    "required": false,
+    "requirement": "not-required",
+    "kind": "Creating an OAuth app is self-serve in Calendly's Developer tools: fill the form, pick Sandbox or Production, choose scopes, and the client ID, client secret and webhook signing key are issued on the spot. No review, submission or approval step is documented for either environment type. Calendly does publish a Developer Policy that governs how integrations may use the API and customer data.",
+    "wait": "No waiting period is documented - there is no review queue between creating an app and using it.",
+    "notes": "The distinction that matters is Sandbox versus Production, not approval: Sandbox allows localhost redirects for development, Production requires HTTPS and is intended for real user data. Whether a public Calendly directory listing exists and is reviewed is outside the developer documentation reviewed here.",
+    "wait_basis": "none",
+    "wait_short": "none - self-serve app creation in either environment"
+  },
+  "evidence": [
+    {
+      "claim": "Calendly supports two authentication types: OAuth 2.1 for apps distributed to multiple accounts, and personal access tokens for single-account internal or private tools.",
+      "source": "https://developer.calendly.com/docs/authentication/create-a-developer-account",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "OAuth apps are created from Developer tools (profile menu > Developer, OAuth apps tab) or at developer.calendly.com while an account is being migrated, and require an app name using letters, numbers, hyphens and spaces, exactly one redirect URI, an environment type, and at least one scope.",
+      "source": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Sandbox apps accept HTTPS URIs and http URIs on localhost, Production apps accept HTTPS URIs only, and Calendly recommends starting with a Sandbox app and creating a second app for Production.",
+      "source": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Creating an app returns a client ID, a client secret and a webhook signing key; the secret and signing key cannot be viewed again, and the client ID also cannot be viewed again in Developer tools.",
+      "source": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Every OAuth app must use PKCE with the S256 method, and an authorization request without a code challenge fails; the token exchange posts grant_type, code, redirect_uri, client_id and code_verifier, with the client secret sent via HTTP Basic for server apps.",
+      "source": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Apps can be edited (name, redirect URI, environment type, scopes) or deleted from Developer tools, and editing never re-reveals the client secret or webhook signing key.",
+      "source": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Scopes are read/write pairs per domain, a write scope implicitly includes the matching read scope, and webhook subscriptions must be scoped by event family with the app holding the related read scopes to receive payloads.",
+      "source": "https://developer.calendly.com/docs/authentication/scopes",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Calendly publishes a Developer Policy covering security and data-use obligations for integrations, including prohibitions on circumventing access controls and on unauthorised data use.",
+      "source": "https://calendly.com/legal/developer-policy",
+      "status": "docs-supported"
+    }
+  ]
+}
