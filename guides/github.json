@@ -34,7 +34,7 @@
     },
     {
       "title": "Decide on device flow and token expiry",
-      "detail": "Enable Device Flow only if your app will use it. Expire user access tokens is enabled by default; leave it on unless your code cannot yet handle short-lived tokens.",
+      "detail": "Enable Device Flow only if your app will use it. Expire user access tokens is enabled by default; leave it on unless your code cannot yet handle short-lived tokens. From January 5, 2027, newly registered GitHub Apps and OAuth apps on GitHub.com only support expiring user access tokens, and token expiration can no longer be disabled at registration - so build for refresh rather than for a non-expiring token.",
       "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app"
     },
     {
@@ -52,7 +52,9 @@
     "GitHub's own docs recommend building a GitHub App instead of an OAuth app for most cases: GitHub Apps get fine-grained permissions, per-repository access, and short-lived tokens.",
     "A user or organization can own at most 100 OAuth apps.",
     "You can register up to 10 callback URLs on one OAuth app.",
-    "OAuth apps can only act on behalf of a user; they cannot act independently."
+    "OAuth apps can only act on behalf of a user; they cannot act independently.",
+    "The opt-out from expiring user tokens closes for new apps on January 5, 2027: apps registered after that date cannot disable expiration at registration, so any integration that still assumes a non-expiring token needs a refresh path before then.",
+    "Re-validated 2026-12-20 against the official registration page: the form fields, the 10-callback-URL limit, the 100-OAuth-app limit, the optional device flow, and the GitHub App recommendation all still hold, and the registration console still redirects unauthenticated visitors to login (HTTP 302)."
   ],
   "common_blockers": [
     {
@@ -94,11 +96,16 @@
       "claim": "The registration page https://github.com/settings/applications/new redirects to login when unauthenticated (HTTP 302) - the console is login-gated, observed 2026-10-20.",
       "source": "https://github.com/settings/applications/new",
       "status": "reachability"
+    },
+    {
+      "claim": "Starting January 5, 2027, newly registered GitHub Apps and OAuth apps on GitHub.com only support expiring user access tokens, and token expiration cannot be disabled during registration.",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "status": "docs-supported"
     }
   ],
   "uncertainties": [
     "GitHub publishes no explicit statement that OAuth apps need no approval; this conclusion comes from the complete absence of any review step in the official registration documentation."
   ],
   "generated": false,
-  "last_validated": "2026-10-20"
+  "last_validated": "2026-12-20"
 }
