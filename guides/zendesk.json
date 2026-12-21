@@ -1,0 +1,152 @@
+{
+  "app_name": "Zendesk",
+  "slug": "zendesk",
+  "website": "https://www.zendesk.com",
+  "developer_console": "https://developer.zendesk.com/",
+  "generated": false,
+  "last_validated": "2026-12-21",
+  "summary": "Zendesk splits OAuth into two kinds of client, and that split is the whole story. A local OAuth client is created inside one Zendesk instance - in Admin Center as an admin, or with a Create Client API request - and is enough for internal use, with optional redirect URLs and an optional allowed-scopes ceiling. Distributing an app to multiple Zendesk customers requires a global OAuth client instead, and Zendesk does not let developers create those: you build against a local client on a sponsored d3v- account, then request conversion through the Marketplace portal's Global OAuth form, and Zendesk issues the global client with allowed scopes it chooses. Nothing about building is reviewed; the global client is a credential Zendesk must grant, and no timeline is published for it.",
+  "requirements": [
+    "A Zendesk account with an admin role to create a local OAuth client in Admin Center (agents with the Manage APIs permission can create tokens once a client exists)",
+    "The client's numeric id, not just its unique identifier, for token creation through the API",
+    "Scopes chosen for the token, inside the client's allowed scopes if that ceiling is configured",
+    "For distribution: a sponsored d3v- developer account, a Marketplace portal account, and a local client with a zdg- identifier prefix and every field filled in"
+  ],
+  "steps": [
+    {
+      "title": "Create a local OAuth client",
+      "detail": "In Admin Center, register the application as an admin; for API-created tokens you do not need redirect URLs at all. Alternatively POST to /api/v2/oauth/clients.json with name, identifier, kind and an optional scope string. That scope string is the client's allowed-scopes ceiling: when set, no token issued through the client may include a scope outside it. Save the numeric id from the response - the token API takes the id, not the identifier.",
+      "source": "https://developer.zendesk.com/documentation/authentication/creating-and-using-oauth-tokens-with-the-api/"
+    },
+    {
+      "title": "Create access tokens within the client's ceiling",
+      "detail": "POST a Create Token for Grant Type request with client_id (the numeric id), a scopes array and expires_in. Expiry must be more than 300 seconds and less than 172,800 seconds (two days); the default is 30 minutes. If the client has allowed scopes, any scope outside that list fails immediately with 400 and invalid_scope, and no token is issued. Only admins, or agents with the Manage APIs permission, can make the request.",
+      "source": "https://developer.zendesk.com/documentation/authentication/creating-and-using-oauth-tokens-with-the-api/"
+    },
+    {
+      "title": "Expect token permissions to follow the user's role",
+      "detail": "A token's effective access tracks the requesting user's role: if that role changes after the token is issued, the token's permissions change with it, so endpoints reserved for admins stop working for a demoted user. Design around the role, not around a snapshot of permissions taken at issue time.",
+      "source": "https://developer.zendesk.com/documentation/authentication/creating-and-using-oauth-tokens-with-the-api/"
+    },
+    {
+      "title": "Handle the legacy-client expiry gap",
+      "detail": "OAuth clients created before April 30, 2026 have no default access-token expiration. The refresh-token flow requires an access token that expires, so a legacy client has to set an expiration before it can use refresh tokens. New clients get the 30-minute default.",
+      "source": "https://developer.zendesk.com/documentation/authentication/creating-and-using-oauth-tokens-with-the-api/"
+    },
+    {
+      "title": "For multiple customers, request a global OAuth client",
+      "detail": "Zendesk's Developer Terms forbid customers from sharing their API credentials with you, so an app distributed to several Zendesk customers must use a global OAuth client - and Zendesk does not allow developers to create one. Build against a local client on a sponsored d3v- account with a zdg- identifier prefix, fill every field even where optional, choose a representative name, and note the secret and identifier before requesting, because the client administration page is lost once the client is converted.",
+      "source": "https://developer.zendesk.com/documentation/marketplace/building-a-marketplace-app/set-up-a-global-oauth-client/"
+    },
+    {
+      "title": "Submit the request through the Marketplace portal",
+      "detail": "In the Marketplace portal choose Global OAuth and Request new OAuth, complete the form - the subdomain must carry the d3v- prefix, and non-d3v- accounts are rejected - and list only the scopes the app genuinely needs. On approval Zendesk converts the local client into a global one and may configure allowed scopes on it, so the app can only request what Zendesk granted. Updates arrive by email with a ticket reference; later scope changes go through Zendesk Support.",
+      "source": "https://developer.zendesk.com/documentation/marketplace/building-a-marketplace-app/set-up-a-global-oauth-client/"
+    }
+  ],
+  "human_must_do": [
+    "Create the local OAuth client as an admin and record its numeric id",
+    "Choose token scopes inside the client's allowed-scope ceiling",
+    "For distribution: keep a sponsored d3v- account, prefix the identifier with zdg-, copy the secret and identifier before conversion, and submit the Global OAuth request",
+    "Ask Zendesk Support to widen allowed scopes when the app's needs change after approval"
+  ],
+  "agent_can_do": [
+    "Create clients and tokens through the API once an admin token exists",
+    "Map each API endpoint to the read or write scope it needs and stay inside the client ceiling",
+    "Build the authorization-code flow for end users where a browser flow is required",
+    "Watch for invalid_scope responses and distinguish a token-scope problem from a client-ceiling problem"
+  ],
+  "common_blockers": [
+    {
+      "problem": "Token creation fails with 400 and invalid_scope.",
+      "solution": "The requested scope is outside the client's allowed scopes. The client ceiling wins over the request - either request only scopes inside it, or ask Zendesk to widen the ceiling on a global client."
+    },
+    {
+      "problem": "The client administration page disappeared after requesting a global client.",
+      "solution": "Conversion hands the client to Zendesk, so the page is gone. That is why the docs say to note the secret and identifier before submitting the request."
+    },
+    {
+      "problem": "A global OAuth request is rejected outright.",
+      "solution": "Submissions from accounts whose subdomain lacks the d3v- prefix are not accepted, and the local client must carry a zdg- identifier with every field completed, including ones marked optional."
+    },
+    {
+      "problem": "An app that worked for one customer cannot be installed by another.",
+      "solution": "A local OAuth client is scoped to a single Zendesk instance. Multi-customer distribution needs a global OAuth client, which only Zendesk can issue."
+    },
+    {
+      "problem": "Refresh tokens never work for an older integration.",
+      "solution": "Clients created before April 30, 2026 have no default token expiry, and the refresh flow needs an expiring token. Set an expiration on the client first."
+    },
+    {
+      "problem": "Tokens stop working after a role change.",
+      "solution": "Token permissions follow the user's current role. Re-check the role before debugging the token itself."
+    }
+  ],
+  "nuances": [
+    "The local-versus-global client split is unusual in this library: the per-instance client is self-serve, but the multi-customer credential is issued by the vendor and cannot be created by the developer.",
+    "Allowed scopes are a ceiling in two places - on a local client you configure it yourself, on a global client Zendesk configures it for you, and in both cases a request outside it fails with invalid_scope rather than silently narrowing.",
+    "Zendesk keeps a separate login per subdomain, which is why the global OAuth request asks for a subdomain at all - unlike global identity providers, there is no single Zendesk-wide account.",
+    "Role changes propagate to existing tokens, so a token is not a fixed permission snapshot.",
+    "The April 30, 2026 cutoff creates two generations of clients with different default expiry behaviour, which matters when debugging an integration built before that date."
+  ],
+  "uncertainties": [
+    "No timeline is published for global OAuth client approval - the docs say a decision arrives by email with a ticket reference but give no expected duration.",
+    "Whether the Marketplace app review (for a public listing) is separate from, or bundled with, the global OAuth request is not covered on the pages reviewed; only the global client process was reviewed here.",
+    "Expiry behaviour for user-facing authorization-code tokens is not stated on the pages reviewed; only the API-created token bounds (300 seconds to two days, default 30 minutes) were documented.",
+    "Rate limits for the OAuth endpoints are not documented on the pages reviewed."
+  ],
+  "difficulty_reason": "A local client is a short Admin Center form or one API call, but the surrounding model has more moving parts than most: two client kinds with different owners, a numeric id separate from the identifier, a client-level scope ceiling above per-token scopes, role-dependent token permissions, and a distribution credential that only the vendor can issue.",
+  "difficulty": "medium",
+  "setup_time": "minutes for a local client and a working token; distributing to multiple customers adds a Global OAuth request whose decision has no published timeline",
+  "approval": {
+    "required": false,
+    "requirement": "conditional",
+    "kind": "Nothing is reviewed to build: a local OAuth client is created in Admin Center as an admin (or through the API) and tokens can be issued immediately for internal use. The conditional gate is distribution to multiple Zendesk customers, which requires a global OAuth client. Zendesk does not allow developers to create global clients; you request conversion through the Marketplace portal's Global OAuth form and Zendesk decides, then configures allowed scopes on the client it issues.",
+    "wait": "No timeline is documented for the global OAuth request; the docs say updates arrive by email with a ticket reference.",
+    "notes": "The request has hard prerequisites: a sponsored d3v- developer account, a local client with a zdg- identifier prefix and every field completed, a representative client name, and a note of the secret and identifier before conversion, because the client administration page is lost afterwards.",
+    "wait_basis": "unknown",
+    "wait_short": "none for internal use; multi-customer distribution needs a Zendesk-issued global client with no published timeline"
+  },
+  "evidence": [
+    {
+      "claim": "An OAuth client can be created in Admin Center (as an admin) or with a Create Client API request, and clients are scoped to one Zendesk instance; redirect URLs are not needed for API-created tokens and an optional allowed-scopes list caps what any token from that client may request.",
+      "source": "https://developer.zendesk.com/documentation/authentication/creating-and-using-oauth-tokens-with-the-api/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Access tokens are created with a Create Token for Grant Type request carrying client_id (the client's numeric id), a scopes array and expires_in, where expires_in must be more than 300 and less than 172,800 seconds and defaults to 30 minutes; a scope outside the client's allowed scopes fails with 400 and invalid_scope and no token is issued.",
+      "source": "https://developer.zendesk.com/documentation/authentication/creating-and-using-oauth-tokens-with-the-api/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Only admins or agents with the Manage APIs permission can create tokens, and a token's access follows the requesting user's role, so a later role change changes what the token can reach.",
+      "source": "https://developer.zendesk.com/documentation/authentication/creating-and-using-oauth-tokens-with-the-api/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "OAuth clients created before April 30, 2026 have no default access-token expiration, and the refresh-token flow requires an access token that expires, so such clients must set expiration to use refresh tokens.",
+      "source": "https://developer.zendesk.com/documentation/authentication/creating-and-using-oauth-tokens-with-the-api/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Distributing a public or integration app to multiple Zendesk customers requires global OAuth tokens because the Zendesk Developer Terms prohibit customers from sharing API credentials; the requirement does not apply to internal-use applications.",
+      "source": "https://developer.zendesk.com/documentation/marketplace/building-a-marketplace-app/set-up-a-global-oauth-client/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Zendesk does not allow developers to create their own global OAuth clients: you develop with a local client whose identifier is prefixed zdg-, complete every field including optional ones, and request conversion through the Marketplace portal's Global OAuth section, where the subdomain must carry a d3v- prefix or the submission is rejected.",
+      "source": "https://developer.zendesk.com/documentation/marketplace/building-a-marketplace-app/set-up-a-global-oauth-client/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The secret and identifier must be recorded before requesting a global client because access to the client administration page is lost once the local client is converted; on approval Zendesk may configure allowed scopes on the global client, and requesting a scope outside them fails the authorization request with 400 and invalid_scope.",
+      "source": "https://developer.zendesk.com/documentation/marketplace/building-a-marketplace-app/set-up-a-global-oauth-client/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Global OAuth request updates arrive by email with a ticket reference, and later changes to a global client's allowed scopes must be requested through Zendesk Support.",
+      "source": "https://developer.zendesk.com/documentation/marketplace/building-a-marketplace-app/set-up-a-global-oauth-client/",
+      "status": "docs-supported"
+    }
+  ]
+}
