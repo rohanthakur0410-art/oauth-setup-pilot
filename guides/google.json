@@ -9,13 +9,13 @@
   "approval": {
     "required": true,
     "kind": "brand verification + sensitive/restricted scope verification + possible security assessment",
-    "wait": "minutes (brand, automated) / typically 3-5 business days (sensitive scopes) / potentially several weeks (restricted scopes + security assessment)",
+    "wait": "minutes (brand, automated) / up to 10 days (sensitive scopes, as Google's verification page currently states) / potentially several weeks (restricted scopes + security assessment)",
     "notes": "Whether you need verification depends on the scopes you request. Apps left in Testing publishing status (only listed test users) skip verification entirely - that is the right mode while building.",
     "requirement": "conditional",
     "wait_basis": "documented",
     "wait_short": "minutes to several weeks, scope-dependent"
   },
-  "summary": "Creating an OAuth client in Google Cloud Console is fast; the cost is entirely in scope verification. Publishing to production with only non-sensitive scopes still requires brand verification (Google's automated branding evaluation, usually minutes), unless an exception applies - personal use or staying in Testing publishing status. Sensitive scopes need a verification submission with per-scope justifications and an unlisted YouTube demo video, typically 3-5 business days. Restricted scopes additionally require a permitted application type and an annual third-party security assessment (CASA), which can push the process to several weeks.",
+  "summary": "Creating an OAuth client in Google Cloud Console is fast; the cost is entirely in scope verification. Publishing to production with only non-sensitive scopes still requires brand verification (Google's automated branding evaluation, usually minutes), unless an exception applies - personal use or staying in Testing publishing status. Sensitive scopes need a verification submission with per-scope justifications and an unlisted YouTube demo video, which Google currently describes as taking up to 10 days to complete. Restricted scopes additionally require a permitted application type and an annual third-party security assessment (CASA), which can push the process to several weeks.",
   "steps": [
     {
       "title": "Create a Cloud project and OAuth client",
@@ -60,7 +60,8 @@
     "Compliant brand verification results expire after 7 days if you do not publish.",
     "Sensitive scopes can be blocked for Google Workspace users unless an org admin marks your client ID as trusted.",
     "Delete OAuth clients that are not production-ready from the project before requesting verification.",
-    "Restricted-scope verification requires brand verification first (typically 2-3 business days when branding changed) and can take several weeks overall."
+    "Restricted-scope verification requires brand verification first (typically 2-3 business days when branding changed) and can take several weeks overall.",
+    "Re-validated 2026-12-22: Google's sensitive-scope verification page now states the process can take up to 10 days to complete, where it previously said 3-5 business days. The restricted-scope requirements were re-checked and are unchanged - permitted application type, annual CASA security assessment through the App Defense Alliance, and re-verification at least every 12 months."
   ],
   "common_blockers": [
     {
@@ -94,7 +95,7 @@
   ],
   "evidence": [
     {
-      "claim": "Publishing an app that uses Google APIs requires brand verification steps (exceptions include personal use and development/testing/staging); sensitive scope verification typically takes 3-5 business days; apps must request the narrowest scope necessary.",
+      "claim": "Publishing an app that uses Google APIs requires brand verification steps (exceptions include personal use and development/testing/staging); sensitive scope verification can take up to 10 days to complete; apps must request the narrowest scope necessary.",
       "source": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
       "status": "docs-supported"
     },
@@ -125,9 +126,9 @@
     }
   ],
   "uncertainties": [
-    "Exact verification turnaround beyond the published 3-5 business day figure varies; Google's Trust & Safety team may request more information by email.",
+    "Exact verification turnaround beyond the published 10-day figure varies; Google's Trust & Safety team may request more information by email.",
     "The cost of the third-party CASA security assessment is not stated on the verification pages."
   ],
   "generated": false,
-  "last_validated": "2026-10-20"
+  "last_validated": "2026-12-22"
 }
