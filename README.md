@@ -13,7 +13,7 @@ Built for the Composio APM Integrations take-home assignment.
 
 ## Library
 
-36 source-validated setup guides. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
+37 source-validated setup guides. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
 
 | App | Difficulty | Approval | Wait |
 | --- | --- | --- | --- |
@@ -24,6 +24,7 @@ Built for the Composio APM Integrations take-home assignment.
 | [Auth0](guides/auth0.json) | easy | not-required | no review at any tier; plan limits are commercial |
 | [Box](guides/box.json) | easy | optional | none to build or run; Box Integrations listing reviewed with no published timeline |
 | [Calendly](guides/calendly.json) | easy | not-required | none - self-serve app creation in either environment |
+| [Canva](guides/canva.json) | medium | conditional | no duration published by policy - Canva says it cannot give an average or expected review time; Marketplace listing typically within a week of release |
 | [DigitalOcean](guides/digitalocean.json) | easy | not-required | no review; public clients can register programmatically with no console visit |
 | [Discord](guides/discord.json) | easy | conditional | no review to register; scale-gate timelines undocumented |
 | [Dropbox](guides/dropbox.json) | easy | conditional | creation self-serve; production review timeline undocumented, with a 2-week application deadline after 50 linked users |
@@ -114,6 +115,7 @@ The link check also prints library freshness from each guide's `last_validated` 
 - Notion's long-documented console URL `notion.so/my-integrations` now 301-redirects to `notion.so/developers/connections`; guides and tutorials citing the old path are stale (observed 2026-10-20).
 - Slack's review is only triggered by Marketplace submission, but Slack states commercial distribution *requires* Marketplace submission - so "skip the review" is not a real distribution strategy.
 - GitHub and Google consoles are fully login-gated (observed via unauthenticated 302 redirects); no part of registration can be inspected without an account.
+- Canva publishes no review duration at all, by stated policy: its review page says it is not practical to provide an average or expected duration. It is also one of the few providers where the app's audience (public, private or service) is fixed at creation and cannot be changed later (observed 2026-12-24).
 - Google's brand-verification result expires after 7 days if you don't publish - a trap for teams who verify early.
 - Meta's developer docs moved from developers.facebook.com/docs/... to /documentation/... paths and Salesforce's docs moved from atlas.en-us paths to /docs/platform/... - both 301-redirect, and the library now cites the canonical targets where the claims were re-verified on the new pages (observed 2026-11-29). Several official sites (Meta, Salesforce, LinkedIn, Discord support, GitLab) answer datacenter HTTP clients with 400/403 while serving real browsers normally, so scripts/check_sources.py now reports those as REFUSED for a manual browser check instead of failing the run.
 
