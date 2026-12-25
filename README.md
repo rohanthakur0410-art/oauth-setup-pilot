@@ -13,7 +13,7 @@ Built for the Composio APM Integrations take-home assignment.
 
 ## Library
 
-37 source-validated setup guides. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
+38 source-validated setup guides. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
 
 | App | Difficulty | Approval | Wait |
 | --- | --- | --- | --- |
@@ -37,6 +37,7 @@ Built for the Composio APM Integrations take-home assignment.
 | [LinkedIn](guides/linkedin.json) | medium | conditional | Page admin verification documented at 30 days; LinkedIn product approvals undocumented (restricted APIs: no fixed timeline) |
 | [Meta](guides/meta.json) | medium | conditional | creation self-serve; App Review decision documented within a week of submission |
 | [Microsoft Entra](guides/microsoft.json) | easy | conditional | registration self-serve; publisher verification 'in minutes' once prerequisites met, prerequisite timeline undocumented |
+| [Miro](guides/miro.json) | medium | conditional | partner approval first, then review quoted at up to 8-12 weeks for Marketplace; private distribution needs no review |
 | [monday.com](guides/monday.json) | medium | optional | none to build or share an app link; marketplace listing gets an initial response within 72 business hours |
 | [Notion](guides/notion.json) | easy | optional | none for OAuth; 5-10 business days if listed |
 | [Okta](guides/okta.json) | medium | optional | no review to build; optional OIN listing gets a per-submission expected review date in the confirmation email |
