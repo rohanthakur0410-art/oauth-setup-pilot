@@ -1,0 +1,176 @@
+{
+  "app_name": "Miro",
+  "slug": "miro",
+  "website": "https://miro.com",
+  "developer_console": "https://developers.miro.com/",
+  "generated": false,
+  "last_validated": "2026-12-25",
+  "summary": "Miro's OAuth mechanics are ordinary authorization code with expiring tokens - a 60-minute access token and a 60-day refresh token that resets on each refresh - so the work is not the flow. The work is distribution. Sharing an app privately is free: the installation URL in the app settings can be sent to any team that wants it, with no review. Marketplace publication is gated twice over. Since 2026 only developers approved through Miro's Partner Interest Form can submit at all, and the submission itself expects traction first: more than 50 monthly active users in each of the last two consecutive months and more than 10 installs on unique organizations. Miro states the review may take up to 8-12 weeks, tracked on a Jira ticket where you are the Reporter.",
+  "requirements": [
+    "A Miro account with a Developer team created",
+    "An app created and configured in Your apps, with the client ID and client secret recorded from App Credentials",
+    "Permission scopes selected on the app's Permissions page, which users grant when they install the app",
+    "At least one redirect URI configured in the app settings that matches the one sent in the authorization request",
+    "For Marketplace listing: approval as a Miro partner through the Partner Interest Form, plus documented traction (more than 50 MAU in each of the last two consecutive months and more than 10 installs on unique organizations)"
+  ],
+  "steps": [
+    {
+      "title": "Create the app and record both credentials",
+      "detail": "Create a Developer team, then create and configure an app in Your apps. The App Credentials section holds the Client ID and the Client secret. The Client ID is not a secret - it appears in authorization URLs and SDK configuration - but the client secret is needed alongside it for every token exchange and refresh, so it belongs in a backend store, not in client-side code.",
+      "source": "https://developers.miro.com/docs/getting-started-with-oauth"
+    },
+    {
+      "title": "Select the permission scopes on the app",
+      "detail": "Open the app's settings, go to Permissions and tick the scopes the app needs; the scope reference lists what each one covers and whether it is available to the REST API, the Web SDK or only on Enterprise plans. Users grant these scopes when they install the app or first use it, so ask for the minimum set that makes the app work rather than everything that might be useful later.",
+      "source": "https://developers.miro.com/docs/add-permission-scopes-to-your-app"
+    },
+    {
+      "title": "Send users to the authorization URL",
+      "detail": "Build the link from https://miro.com/oauth/authorize with response_type=code, client_id, redirect_uri and the scope list. The redirect_uri must match one configured in the app settings, and the page it lands on has to handle both successful and failed authorization attempts, because users can decline.",
+      "source": "https://developers.miro.com/docs/getting-started-with-oauth"
+    },
+    {
+      "title": "Exchange the code at the token endpoint",
+      "detail": "POST to https://api.miro.com/v1/oauth/token with grant_type=authorization_code, the code, client_id, client_secret and the same redirect_uri. The response carries the access token, a refresh token and expires_in of 3599 seconds. Access tokens are valid for 60 minutes by default and the refresh token for 60 days.",
+      "source": "https://developers.miro.com/docs/getting-started-with-oauth"
+    },
+    {
+      "title": "Refresh before expiry and store the rotated token",
+      "detail": "POST the same endpoint with grant_type=refresh_token and the current refresh token. The response includes a new access token and a new refresh token that resets the 60-day validity, so persist the replacement every time. Miro recommends expiring access tokens rather than long-lived ones, which means the refresh path is the normal path, not an edge case.",
+      "source": "https://developers.miro.com/docs/getting-started-with-oauth"
+    },
+    {
+      "title": "Distribute privately through the installation URL",
+      "detail": "A private distribution needs no review at all: share the installation URL from the app settings with the teams that want the app, and they install and authorize it directly. This is the path for an internal tool or a handful of customers, and it stays open regardless of Marketplace status.",
+      "source": "https://developers.miro.com/changelog/updated-submission-process-for-the-miro-marketplace"
+    },
+    {
+      "title": "Clear the Marketplace gates before submitting",
+      "detail": "Only developers approved through the Partner Interest Form can submit an app for Marketplace review, and only approved partners receive the link for submitting listing assets. The submission criteria are explicit: more than 50 monthly active users in each of the last two consecutive months, and more than 10 installs on unique organizations. Miro says approval chances rise when you can show customer demand and a working, deployed app rather than a prototype.",
+      "source": "https://developers.miro.com/docs/publish-your-app"
+    },
+    {
+      "title": "Expect a Jira-tracked review of up to 8-12 weeks",
+      "detail": "When the app is submitted, the Miro Platform team opens a Jira ticket and adds you as Reporter; all review communication runs through that ticket, and the access details arrive by email (check spam). Miro states the review may take up to 8-12 weeks, after which an approved app is ready to publish to the Miro Marketplace.",
+      "source": "https://developers.miro.com/docs/publish-your-app"
+    }
+  ],
+  "human_must_do": [
+    "Create the Developer team and the app, and keep the client secret out of client-side code",
+    "Choose the minimum permission scopes and configure the redirect URI",
+    "Decide between private distribution through the installation URL and a Marketplace listing",
+    "For Marketplace: submit the Partner Interest Form, build the traction the submission criteria require, and answer the Jira ticket",
+    "Supply listing assets once approved as a partner"
+  ],
+  "agent_can_do": [
+    "Build the authorization link with the right redirect_uri and scope list",
+    "Implement the code exchange and the 60-day refresh rotation",
+    "Map REST endpoints to the scopes they need from the scope reference",
+    "Track token expiry and refresh ahead of the 60-minute window",
+    "Draft the Partner Interest Form answers and the demand evidence"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The authorization request fails or the redirect lands nowhere useful.",
+      "solution": "The redirect_uri sent in the request must match one configured in the app settings, and the landing page must handle both success and failure because users can decline the install."
+    },
+    {
+      "problem": "API calls start returning 401 after an hour.",
+      "solution": "Access tokens are valid for 60 minutes. Refresh with the refresh token instead of sending users through authorization again, and store the new refresh token each time."
+    },
+    {
+      "problem": "Refresh suddenly stops working after two months of quiet.",
+      "solution": "Refresh tokens are valid for 60 days and each refresh resets that window. An app that goes unused for 60 days loses the refresh chain and needs the user to authorize again."
+    },
+    {
+      "problem": "There is no way to submit the app for Marketplace review.",
+      "solution": "Submission is partner-gated: only developers approved through the Partner Interest Form get the listing submission link. Private distribution through the installation URL does not need any of this."
+    },
+    {
+      "problem": "The submission is turned away for lack of traction.",
+      "solution": "Miro asks for more than 50 monthly active users in each of the last two consecutive months and more than 10 installs on unique organizations before review, so the app has to be in real use somewhere before it can be listed."
+    },
+    {
+      "problem": "A permission the app needs is not granted.",
+      "solution": "Scopes are chosen on the app's Permissions page and granted by the user at install time. A scope not ticked on the app cannot be requested, and an Enterprise-only scope will not be available on other plans."
+    }
+  ],
+  "nuances": [
+    "Miro is one of the few providers in this library that makes you prove traction before it will review your app: the documented bar is more than 50 monthly active users in each of the last two consecutive months plus more than 10 installs on unique organizations.",
+    "Since the 2026 submission change, Marketplace submission is partner-gated - the Partner Interest Form and a Partnerships team decision come before any listing review, and only approved partners receive the submission link.",
+    "Private distribution is genuinely free of review: the installation URL from the app settings is the whole mechanism, which makes Miro one of the cheapest providers here to ship to a known set of teams.",
+    "Token lifetimes are stated plainly - 60 minutes for access, 60 days for refresh with the window resetting on each refresh - which is unusually explicit compared with providers that only say tokens are short-lived.",
+    "The review estimate of up to 8-12 weeks is longer than most in this library, and it starts only after partnership approval and the traction bar, so the realistic end-to-end path is measured in months.",
+    "Review runs on a Jira ticket with the developer added as Reporter, the same pattern Canva and Zendesk use, which keeps feedback and status in one place instead of email threads."
+  ],
+  "uncertainties": [
+    "The Partner Interest Form review has no published timeline; only the 8-12 week estimate for the app review itself is documented.",
+    "Rate limits for the REST API were not reviewed here, so no numbers are recorded.",
+    "Whether an already-listed app needs re-review for scope changes is not stated on the pages reviewed.",
+    "Whether the 60-minute and 60-day token lifetimes can be configured differently per app is not stated on the page reviewed; only the defaults and Miro's recommendation of expiring tokens are documented."
+  ],
+  "difficulty_reason": "The OAuth implementation is a short, well-documented authorization-code flow with clear token lifetimes, and private distribution needs no review at all. What makes it medium rather than easy is the distribution model: two separate gates (partner approval, then a traction bar) stand between a working app and a Marketplace listing, and the review itself is quoted at up to 8-12 weeks, so planning has to start long before launch.",
+  "difficulty": "medium",
+  "setup_time": "an afternoon for the OAuth flow and private distribution; Marketplace listing is months away because partnership approval and the traction bar come first, then up to 8-12 weeks of review",
+  "approval": {
+    "required": true,
+    "requirement": "conditional",
+    "kind": "Nothing is reviewed to build an app or to distribute it privately - the installation URL from the app settings can be shared with any team. Marketplace publication is the gate, and it is two gates: approval as a Miro partner through the Partner Interest Form, then an app review that expects documented traction (more than 50 MAU in each of the last two consecutive months, more than 10 installs on unique organizations).",
+    "wait": "Miro states the app review may take up to 8-12 weeks. The Partner Interest Form decision has no published timeline, and the traction criteria have to be met before submission, so the real path to a listing is usually measured in months.",
+    "notes": "Submission is partner-gated: only approved partners receive the listing submission link. Review runs on a Jira ticket where the developer is added as Reporter, with access details sent by email. Private distribution through the installation URL is unaffected by any of this.",
+    "wait_basis": "documented",
+    "wait_short": "partner approval first, then review quoted at up to 8-12 weeks for Marketplace; private distribution needs no review"
+  },
+  "evidence": [
+    {
+      "claim": "The OAuth flow is authorization code: send users to https://miro.com/oauth/authorize with response_type=code, client_id, redirect_uri and scopes, then exchange the code at https://api.miro.com/v1/oauth/token with the client id, client secret and the same redirect_uri, and the redirect_uri must match one configured in the app settings.",
+      "source": "https://developers.miro.com/docs/getting-started-with-oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "An access token is valid for 60 minutes by default and comes with a refresh token valid for 60 days; refreshing returns a new access token and a new refresh token that resets the 60-day validity, and Miro recommends using expiring access tokens.",
+      "source": "https://developers.miro.com/docs/getting-started-with-oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The client ID and client secret are found in the app's App Credentials section under Your apps; the client ID is not a secret but the client secret must not be shared.",
+      "source": "https://developers.miro.com/docs/getting-started-with-oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Permission scopes are selected as checkboxes on the app's Permissions page, and users are prompted to grant them when they install the app or first use it.",
+      "source": "https://developers.miro.com/docs/add-permission-scopes-to-your-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The scope reference lists each scope with its description and whether it is available for the REST API, the Web SDK or only on Enterprise plans, with boards:read and boards:write covering board content.",
+      "source": "https://developers.miro.com/reference/scopes",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Before submitting an app for Marketplace review, Miro requires more than 50 monthly active users in each of the last two consecutive months and more than 10 installs on unique organizations.",
+      "source": "https://developers.miro.com/docs/publish-your-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Miro states the app review process may take up to 8-12 weeks, and when an app is submitted the Miro Platform team opens a Jira ticket and adds the developer as Reporter, with all review communication flowing through that ticket.",
+      "source": "https://developers.miro.com/docs/publish-your-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Only developers who apply through the Partner Interest Form and are approved by the Partnerships team can submit an app for Marketplace review, and only approved partners receive the link to submit listing assets.",
+      "source": "https://developers.miro.com/changelog/updated-submission-process-for-the-miro-marketplace",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The partner-gating change does not affect apps built for internal use or distributed privately - the installation URL in the app settings can simply be shared to distribute an app.",
+      "source": "https://developers.miro.com/changelog/updated-submission-process-for-the-miro-marketplace",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Submission requires determining where the app is hosted before submitting, and Miro publishes design and security recommendations plus listing requirements that an app should meet before submission.",
+      "source": "https://developers.miro.com/docs/understand-app-submission-requirements",
+      "status": "docs-supported"
+    }
+  ]
+}
