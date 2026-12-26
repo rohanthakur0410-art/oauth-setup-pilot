@@ -11,7 +11,7 @@
   <section class="gsec" id="overview">
     <p class="summary">{{ g.summary }}</p>
     <p class="meta-line">
-      {% if g.generated %}Researched live from fetched official pages{% else %}Library guide, source-validated {{ g.last_validated or '' }}{% endif %}
+      {% if g.generated %}Researched live from fetched official pages{% else %}Library guide, source-validated {{ g.last_validated or '' }}{% if fresh and fresh.days is not none %} &middot; {{ fresh.long }}{% endif %}{% endif %}
       {% if g.generation_seconds %} &middot; generated in {{ g.generation_seconds }}s via {{ g.llm_provider }}{% endif %}
     </p>
     {% if g.approval.required is not sameas true and g.approval.required is not sameas false or g.difficulty == 'unknown' %}
