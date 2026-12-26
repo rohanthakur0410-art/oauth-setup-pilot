@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi.testclient import TestClient
-from app.main import app, load_library
+from app.main import app, load_library, guide_freshness, FRESH_DAYS
 from app.agent import _DDGParser, _TextExtractor, _is_public_url, _sanitize_site
 
 REQUIRED = {"slug", "app_name", "developer_console", "difficulty", "setup_time",
@@ -69,6 +69,32 @@ def test_library_consistency():
         for n in stated.findall((root / doc).read_text()):
             assert int(n) == count, f"{doc} says {n} guides, the library has {count}"
     print("library consistency OK")
+
+def test_freshness():
+    """Freshness is a visible claim on every row, so it needs its own check."""
+    today = datetime.date.today()
+    assert guide_freshness(today.isoformat())["stale"] is False
+    assert guide_freshness((today - datetime.timedelta(days=FRESH_DAYS - 1)).isoformat())["stale"] is False
+    assert guide_freshness((today - datetime.timedelta(days=FRESH_DAYS)).isoformat())["stale"] is True
+    assert guide_freshness(None)["short"] == "unknown"
+    assert guide_freshness("not-a-date")["stale"] is True
+    fresh = guide_freshness((today - datetime.timedelta(days=1)).isoformat())
+    assert fresh["short"] == "1d" and fresh["long"] == "1 day ago", fresh
+    print("freshness OK")
+
+
+def test_freshness_rendered():
+    """The library table and guide pages must actually show the freshness."""
+    c = TestClient(app)
+    lib = c.get("/")
+    assert lib.status_code == 200
+    assert 'data-label="sources"' in lib.text, "library table lost its sources column"
+    assert "freshbadge" in lib.text, "library table does not render the freshness badge"
+    guide = c.get("/guides/canva")
+    assert guide.status_code == 200
+    assert "source-validated" in guide.text
+    print("freshness rendered OK")
+
 
 def test_parsers():
     lp = _DDGParser()
@@ -147,6 +173,8 @@ if __name__ == "__main__":
     test_url_sanitizer()
     test_guides_schema()
     test_library_consistency()
+    test_freshness()
+    test_freshness_rendered()
     test_parsers()
     test_routes()
     test_error_paths()
