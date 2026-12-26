@@ -21,7 +21,7 @@
 
   <table class="lib" id="grid">
     <thead>
-      <tr><th>app</th><th>setup difficulty</th><th>hands-on effort</th><th>approval</th><th>wait</th><th></th></tr>
+      <tr><th>app</th><th>setup difficulty</th><th>hands-on effort</th><th>approval</th><th>wait</th><th>sources</th><th></th></tr>
     </thead>
     <tbody>
     {% for g in guides %}
@@ -31,6 +31,7 @@
       <td class="meta setup" data-label="setup">{{ g.setup_time }}</td>
       <td class="meta appr" data-label="approval"><span class="badge b-{{ (g.approval.requirement or 'unknown') | replace('-', '') }}">{{ g.approval.requirement or 'unknown' }}</span></td>
       <td class="meta wait" data-label="wait">{{ g.approval.wait_short or g.approval.wait }}</td>
+      <td class="meta" data-label="sources"><span class="freshbadge{% if g.fresh.stale %} stale{% endif %}" title="sources last re-read {{ g.fresh.long }}">{{ g.fresh.short }}</span></td>
       <td class="action"><a class="btn small secondary" href="/guides/{{ g.slug }}">View guide</a></td>
     </tr>
     {% endfor %}
