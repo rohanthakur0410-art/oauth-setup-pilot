@@ -46,6 +46,10 @@ h2 { font-size: var(--fs-sec); font-weight: 650; margin: var(--sp-8) 0 var(--sp-
 .btn.small { padding: 4px 10px; font-size: 12px; }
 .btn:disabled { opacity: .5; cursor: wait; }
 
+/* freshness: sources last re-read, anything past the window flagged */
+.freshbadge { display: inline-block; white-space: nowrap; font: 600 11px/1.7 var(--mono); letter-spacing: .02em; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.freshbadge.stale { border-color: #d9a406; color: #8a6300; }
+
 /* badges: one style, status-colored */
 .badge { display: inline-block; white-space: nowrap; font: 600 11px/1.7 var(--font-sans); letter-spacing: .02em; padding: 0 8px; border-radius: 999px; border: 1px solid; text-transform: lowercase; }
 .b-unknown, .b-unknown { color: var(--unknown); border-color: var(--unknown); }
