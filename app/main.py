@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+from datetime import date
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -48,6 +49,28 @@ def load_guide(slug: str) -> dict | None:
     return None
 
 
+FRESH_DAYS = 60
+
+
+def guide_freshness(last_validated: str | None) -> dict:
+    """How long ago a guide's sources were last re-read.
+
+    Shown rather than assumed: a guide older than FRESH_DAYS is flagged stale
+    so a reader can see which claims are due for re-checking, and a guide with
+    no usable date is treated as stale instead of silently looking current.
+    """
+    try:
+        then = date.fromisoformat(str(last_validated))
+    except (TypeError, ValueError):
+        return {"days": None, "short": "unknown", "long": "unknown", "stale": True}
+    days = (date.today() - then).days
+    if days <= 0:
+        return {"days": days, "short": "today", "long": "today", "stale": False}
+    plural = "" if days == 1 else "s"
+    return {"days": days, "short": f"{days}d", "long": f"{days} day{plural} ago",
+            "stale": days >= FRESH_DAYS}
+
+
 @app.get("/healthz")
 def healthz():
     return {"ok": True, "llm_configured": bool(
@@ -57,6 +80,8 @@ def healthz():
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
     guides = load_library()
+    for g in guides:
+        g["fresh"] = guide_freshness(g.get("last_validated"))
     return templates.TemplateResponse(request=request, name="index.html", context={"guides": guides})
 
 
@@ -65,7 +90,8 @@ def guide_page(request: Request, slug: str):
     g = load_guide(slug)
     if not g:
         raise HTTPException(404, "guide not found")
-    return templates.TemplateResponse(request=request, name="guide.html", context={"g": g})
+    return templates.TemplateResponse(request=request, name="guide.html",
+                                      context={"g": g, "fresh": guide_freshness(g.get("last_validated"))})
 
 
 def guide_markdown(g: dict) -> str:
