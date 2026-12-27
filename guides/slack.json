@@ -15,7 +15,7 @@
     "wait_basis": "documented",
     "wait_short": "up to 10 business days + up to 10 weeks if listed"
   },
-  "summary": "The OAuth app itself is quick to create at api.slack.com/apps. The real cost is distribution: Slack requires Marketplace submission for commercial distribution, gates submission on 10+ active workspaces, demands test credentials and ideally a demo video, and the functional review alone can take up to 10 weeks for a new app.",
+  "summary": "The OAuth app itself is quick to create at api.slack.com/apps. The real cost is distribution: Slack requires Marketplace submission for commercial distribution, gates submission on traction (10+ active workspaces or 20+ monthly active users), demands test credentials and ideally a demo video, and the functional review alone can take up to 10 weeks for a new app.",
   "steps": [
     {
       "title": "Create the app",
@@ -29,7 +29,7 @@
     },
     {
       "title": "Reach the install prerequisite",
-      "detail": "Your app must be installed on 10 or more active workspaces (used in the past 28 days, not sandboxes) and tested on them. Apps below this bar are blocked from submitting.",
+      "detail": "Slack blocks submission when an app is installed on fewer than 10 active workspaces (used in the past 28 days, not sandboxes) and has fewer than 20 monthly active users - the two conditions are joined, so clearing either bar is enough. Security and compliance partners working with Slack's Discovery API are exempt from this check.",
       "source": "https://docs.slack.dev/slack-marketplace/distributing-your-app-in-the-slack-marketplace"
     },
     {
@@ -51,16 +51,17 @@
   "requirements": [
     "A Slack workspace you can develop in",
     "For Marketplace listing: a fully functional, publicly available, installable app",
-    "For Marketplace listing: 10+ active (non-sandbox) workspaces with the app installed and tested",
+    "For Marketplace listing: traction - 10+ active (non-sandbox) workspaces with the app installed and tested, or 20+ monthly active users; Slack blocks submission only when both are below the bar",
     "For Marketplace listing: test account credentials with dummy data for reviewers",
-    "For Marketplace listing: a demo video (strongly recommended)"
+    "For Marketplace listing: a short demo video - required for new submissions and for updates that add functionality or scopes"
   ],
   "nuances": [
     "Only scopes your app already uses will be reviewed - do not request scopes for future features.",
     "Legacy/restricted scopes and extensive-access scopes (admin.*, identity.*, search:read, workflow.steps:execute, triggers:*) are not accepted for listing.",
     "Resubmitting during the preliminary stage resets your place in the queue; after functional assignment it does not.",
     "Apps that export/backup messages, train LLMs on Slack data, enable financial transactions, or lack functionality inside Slack are not accepted at all.",
-    "Slack cannot access your test Slack workspaces - give them a way to install the app themselves."
+    "Slack cannot access your test Slack workspaces - give them a way to install the app themselves.",
+    "Re-validated 2026-12-27: the submission bar is a conjunction, not a single threshold - an app is blocked only when it is below 10 active workspaces AND below 20 monthly active users, and security and compliance partners using the Discovery API are exempt. The review estimates (up to 10 business days preliminary, up to 10 weeks functional for new submissions, 6 weeks for updates) were re-read and are unchanged, and the demo video is now stated as required rather than recommended."
   ],
   "common_blockers": [
     {
@@ -104,12 +105,12 @@
       "status": "docs-supported"
     },
     {
-      "claim": "Apps installed on fewer than 10 active workspaces (used in the past 28 days, not sandboxes) are blocked from submitting to the Marketplace.",
+      "claim": "Apps are blocked from submitting to the Marketplace when they are installed on fewer than 10 active workspaces (used in the past 28 days, and not sandboxes) and have fewer than 20 monthly active users - both conditions must hold for the block to apply - with an exemption for security and compliance partners working with the Discovery API.",
       "source": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide",
       "status": "docs-supported"
     },
     {
-      "claim": "Reviewers need test account credentials for your service and connected third parties; a video demo of installation, OAuth flow, setup and uninstallation helps the functional review.",
+      "claim": "Reviewers need test account credentials with dummy data for your service and any connected third parties, and a short video demo is required for new submissions and for updates that add functionality or scopes, showing installation, OAuth flow, setup and uninstallation.",
       "source": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide",
       "status": "docs-supported"
     },
@@ -133,5 +134,5 @@
     "Actual review turnaround varies with queue volume; Slack publishes estimates on the submission page of each app's settings, which requires an app to view."
   ],
   "generated": false,
-  "last_validated": "2026-10-20"
+  "last_validated": "2026-12-27"
 }
