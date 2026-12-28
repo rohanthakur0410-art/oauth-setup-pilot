@@ -1,0 +1,166 @@
+{
+  "app_name": "Mailchimp",
+  "slug": "mailchimp",
+  "website": "https://mailchimp.com",
+  "developer_console": "https://mailchimp.com/developer/",
+  "generated": false,
+  "last_validated": "2026-12-28",
+  "summary": "Mailchimp's OAuth is the standard authorization code flow with two deliberate simplifications that change how you build against it. Access tokens never expire: there is no refresh token, nothing to rotate, and a token that stops working means the user revoked your app rather than that it aged out, so the correct response is to send them through authorization again instead of retrying. There is also no scope parameter in the flow - the pages describe one access token per user with no scope selection - so access is not narrowed per integration. Registering the app is self-serve in the account's Registered Apps page and gives you a client secret that is shown once and can be rotated. Nothing is reviewed to build or to connect users; the gate is a Mailchimp Marketplace listing, which needs the Integration Partner Program application, and the requirements for it are only visible inside that form.",
+  "requirements": [
+    "A Mailchimp account with access to the Registered Apps page",
+    "A redirect URI reachable by the user's browser (http on localhost is fine for development)",
+    "The client_id and client_secret from registration, with the secret copied at registration because it is shown only once",
+    "A server that can hold the client secret, since the code exchange is server-to-server",
+    "For a Marketplace listing: acceptance into the Mailchimp Integration Partner Program, which is a separate application"
+  ],
+  "steps": [
+    {
+      "title": "Register the app in the Mailchimp account",
+      "detail": "Open the Registered Apps page in the account, click Register An App and fill in the form, including a redirect URI the user's browser can reach; http on localhost is accepted for development, and the docs recommend HTTPS for production without enforcing it. Registration hands you the client_id and client_secret at the bottom of the page.",
+      "source": "https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app"
+    },
+    {
+      "title": "Copy the client secret immediately",
+      "detail": "The client secret is displayed only once, at registration, so it has to be stored then and kept server-side. The client_id is not secret - it appears in the authorization URL - but the secret authenticates the code exchange and should live in environment variables or a secret store.",
+      "source": "https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app"
+    },
+    {
+      "title": "Send the user to the authorization URL",
+      "detail": "Redirect to https://login.mailchimp.com/oauth2/authorize with response_type=code, client_id and redirect_uri. There is no scope parameter in the flow: the authorization grants one access token for the user's account rather than a selected subset of permissions, so the app's access is not narrowed by the request.",
+      "source": "https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2"
+    },
+    {
+      "title": "Exchange the code server-to-server",
+      "detail": "POST the returned code to https://login.mailchimp.com/oauth2/token together with the client_id, client_secret and redirect_uri. The exchange carries the secret, so it must happen on the server, never in the browser. Persist the access token returned; that token is the only value you store per user.",
+      "source": "https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2"
+    },
+    {
+      "title": "Treat a failing token as revocation, not expiry",
+      "detail": "Access tokens have no expiry and there is no refresh token, so nothing expires on a schedule. A token that stops working means the user revoked the app's access or was removed from the account: retrying will not help, and the fix is to send the user back through the authorization flow to get a new token.",
+      "source": "https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2"
+    },
+    {
+      "title": "Delete tokens when a user disconnects",
+      "detail": "When a user disconnects or uninstalls the app, delete the stored access token and any syncing configuration tied to that connection. Mailchimp states the obligation explicitly: do not keep credentials for a connection the user has ended.",
+      "source": "https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2"
+    },
+    {
+      "title": "Apply to the Integration Partner Program for a listing",
+      "detail": "A Marketplace listing needs the Integration Partner Program, and Mailchimp notes that using OAuth is itself a requirement for listing an integration. The program is a free application; the full requirements are not published on the page and are described as visible in the application itself. No review timeline is published.",
+      "source": "https://mailchimp.com/developer/integration-partner-program"
+    }
+  ],
+  "human_must_do": [
+    "Register the app and copy the client secret at registration, because it is never shown again",
+    "Choose a production redirect URI and decide whether to enforce HTTPS even though Mailchimp does not",
+    "Implement revocation handling: re-authorize on a dead token and delete stored tokens when a user disconnects",
+    "Apply to the Integration Partner Program if a Marketplace listing is wanted"
+  ],
+  "agent_can_do": [
+    "Build the authorization URL and the server-side code exchange",
+    "Store one access token per user with no refresh logic, since tokens never expire",
+    "Distinguish a revoked token from a transient API error before deciding to re-authorize",
+    "Rotate the client secret and update the deployment when one is exposed",
+    "Draft the Integration Partner Program application from the integration's capabilities"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The client secret is needed but was not saved at registration.",
+      "solution": "It is shown only once. Rotate the secret in the Registered Apps page and use the new value; requests signed with the old secret fail with 401 once rotation completes."
+    },
+    {
+      "problem": "A token that worked for months suddenly returns 401.",
+      "solution": "Tokens never expire, so this is a revocation or the user leaving the account. Send the user through authorization again rather than retrying the request."
+    },
+    {
+      "problem": "The integration cannot be limited to a subset of the account.",
+      "solution": "The described flow has no scope parameter, so there is no per-integration narrowing. Design around the account-level grant instead of expecting scopes."
+    },
+    {
+      "problem": "The app cannot be found in the Mailchimp Marketplace.",
+      "solution": "Listings come from the Integration Partner Program, not from registering an app. Registering an OAuth app only lets you connect users; it does not create a listing."
+    },
+    {
+      "problem": "The redirect fails in development.",
+      "solution": "Mailchimp allows http on localhost for development and only recommends HTTPS elsewhere, but the redirect URI still has to be reachable by the user's browser."
+    }
+  ],
+  "nuances": [
+    "Mailchimp is the only provider in this library where access tokens never expire and there is no refresh token at all, which removes a whole class of refresh bugs and adds a different one: a 401 has to be read as revocation.",
+    "The OAuth flow as documented has no scope parameter, so an integration receives account-level access rather than a selected permission set - unusual among the providers here.",
+    "The client secret is displayed once at registration and can be rotated, and rotation invalidates the old secret immediately, so a rotation is a deployment, not a bookmark.",
+    "HTTPS for the redirect URI is recommended but explicitly not enforced, with localhost http allowed for development - a softer rule than most providers here.",
+    "Building and connecting users is entirely self-serve; the only gate is a Marketplace listing through the Integration Partner Program, whose requirements are deliberately not published outside the application form.",
+    "Mailchimp publishes an llms.txt index and .md versions of its documentation pages (append .md to a page URL), which makes its docs unusually easy for an agent to read directly."
+  ],
+  "uncertainties": [
+    "No timeline is published for the Integration Partner Program application, and the requirements are only visible inside the form.",
+    "Whether any Mailchimp API path enforces a narrower permission model than the OAuth flow suggests was not reviewed here; the pages describe the flow only.",
+    "Rate limits for the Marketing API were not reviewed here, so no numbers are recorded.",
+    "The docs recommend but do not enforce HTTPS for redirect URIs; whether production apps are ever rejected for plain HTTP redirects is not stated."
+  ],
+  "difficulty_reason": "Registration is a short form inside the Mailchimp account and the flow is standard authorization code, so the mechanics are easy. What earns attention is the shape of the result: one non-expiring token per user with no refresh token, no scope parameter to narrow access, a secret shown once that can be rotated, and a 401 that means revocation rather than expiry.",
+  "difficulty": "easy",
+  "setup_time": "about 15 minutes to register the app and wire the flow; a Marketplace listing waits on a separate partner application with no published timeline",
+  "approval": {
+    "required": false,
+    "requirement": "conditional",
+    "kind": "Nothing is reviewed to register an app or to connect users through OAuth - both are self-serve inside a Mailchimp account. The conditional gate is a Mailchimp Marketplace listing, which requires acceptance into the Integration Partner Program; using OAuth is itself a listing requirement, but registering an app does not create a listing.",
+    "wait": "No review timeline is published for the Integration Partner Program, and the program's full requirements are only described inside the application form.",
+    "notes": "The partner program is a free application. Because the requirements are not published outside the form, the practical path is to build a working OAuth integration first - which is what the listing requires anyway - and then apply.",
+    "wait_basis": "unknown",
+    "wait_short": "none to build or connect users; Marketplace listing needs the Integration Partner Program, with no published timeline"
+  },
+  "evidence": [
+    {
+      "claim": "Mailchimp implements the standard authorization code flow: redirect the user to Mailchimp's OAuth page, receive a code at the redirect_uri, then exchange it server-to-server with the client_secret, persisting one access token per user.",
+      "source": "https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Mailchimp access tokens have no expiry and there is no refresh_token; a token stays valid until the user revokes the application's access or is removed from the account, so a token that stops working means revocation rather than expiry and retrying will not help.",
+      "source": "https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "When a user disconnects or uninstalls the application, the stored access token and any syncing configuration for that connection should be deleted.",
+      "source": "https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Registering an app happens on the Registered Apps page in the Mailchimp account; the client_id is not secret, while the client_secret authenticates the code exchange and is shown only once at registration and can be rotated.",
+      "source": "https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The authorization request uses https://login.mailchimp.com/oauth2/authorize with response_type=code, client_id and redirect_uri, and the code is exchanged by POST to https://login.mailchimp.com/oauth2/token.",
+      "source": "https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "A redirect URI must be reachable by the user's browser, with http on localhost accepted for local development, and HTTPS recommended but not enforced for the redirect URI.",
+      "source": "https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Rotating the client secret produces a new secret in a modal, and once rotation completes requests signed with the old secret fail with 401.",
+      "source": "https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "A Marketplace listing requires the Integration Partner Program, the program is a free application, and the full requirements are described as visible in the application rather than published on the page.",
+      "source": "https://mailchimp.com/developer/integration-partner-program",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "OAuth 2 is described as a requirement for listing an integration in the Mailchimp Marketplace.",
+      "source": "https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Mailchimp publishes an llms.txt documentation index and clean Markdown versions of its documentation pages by appending .md to a page URL.",
+      "source": "https://mailchimp.com/developer/integration-partner-program",
+      "status": "reachability"
+    }
+  ]
+}
