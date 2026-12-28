@@ -13,7 +13,7 @@ Built for the Composio APM Integrations take-home assignment.
 
 ## Library
 
-38 source-validated setup guides. Each library row also shows how long ago that guide's sources were last re-read, and anything past 60 days is flagged stale, so a reader can see which claims are due for re-checking rather than trusting a date they never saw. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
+39 source-validated setup guides. Each library row also shows how long ago that guide's sources were last re-read, and anything past 60 days is flagged stale, so a reader can see which claims are due for re-checking rather than trusting a date they never saw. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
 
 | App | Difficulty | Approval | Wait |
 | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ Built for the Composio APM Integrations take-home assignment.
 | [HubSpot](guides/hubspot.json) | medium | conditional | 10 business days to ~60 days if listed |
 | [Linear](guides/linear.json) | easy | optional | none for public installs; undocumented for directory listing |
 | [LinkedIn](guides/linkedin.json) | medium | conditional | Page admin verification documented at 30 days; LinkedIn product approvals undocumented (restricted APIs: no fixed timeline) |
+| [Mailchimp](guides/mailchimp.json) | easy | conditional | none to build or connect users; Marketplace listing needs the Integration Partner Program, with no published timeline |
 | [Meta](guides/meta.json) | medium | conditional | creation self-serve; App Review decision documented within a week of submission |
 | [Microsoft Entra](guides/microsoft.json) | easy | conditional | registration self-serve; publisher verification 'in minutes' once prerequisites met, prerequisite timeline undocumented |
 | [Miro](guides/miro.json) | medium | conditional | partner approval first, then review quoted at up to 8-12 weeks for Marketplace; private distribution needs no review |
