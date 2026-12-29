@@ -15,7 +15,7 @@
     "wait_basis": "documented",
     "wait_short": "none for OAuth; 5-10 business days if listed"
   },
-  "summary": "Refreshingly decoupled: you create a public connection and its OAuth flow works immediately - no approval to use it in production. Submitting to the Notion Marketplace for discovery is optional, reviewed by the Notion team in 5-10 business days. The one irreversible decision is installation scope: only connections set to Any workspace at creation can ever be listed.",
+  "summary": "Refreshingly decoupled: you create a public connection and its OAuth flow works immediately - no approval to use it in production. Submitting to the Notion Marketplace for discovery is optional, reviewed by the Notion team in 5-10 business days. The one irreversible decision is installation scope: only connections set to Any workspace at creation can ever be listed. Notion now describes three ways in: internal connection tokens for one workspace, personal access tokens that act as the user who created them with no OAuth flow and no page picker, and OAuth integrations for anything that other workspaces install.",
   "steps": [
     {
       "title": "Create a connection",
@@ -31,6 +31,16 @@
       "title": "Configure OAuth",
       "detail": "Set the redirect URI(s), copy the client ID and secret, and your OAuth flow is ready to use - no approval gate.",
       "source": "https://developers.notion.com/guides/get-started/marketplace-listing"
+    },
+    {
+      "title": "Check whether OAuth is needed at all",
+      "detail": "If the integration only ever runs inside one workspace, an internal connection token is simpler, and a personal access token acts as the user who created it with no OAuth flow and no page picker. OAuth is the path when other workspaces install the connection, which is also the only case where a Marketplace listing is relevant.",
+      "source": "https://developers.notion.com/docs/authorization"
+    },
+    {
+      "title": "Implement the OAuth exchange, and handle the rotating refresh token",
+      "detail": "Send users to https://api.notion.com/v1/oauth/authorize with owner=user, client_id, redirect_uri and response_type=code; the consent prompt describes the connection's capabilities rather than a scope list. Exchange the returned code with a POST to https://api.notion.com/v1/oauth/token, authenticated with the client ID and secret, and expect access_token plus refresh_token in the response. Refreshing returns a new access token AND a new refresh token, so persist the replacement or the next refresh fails.",
+      "source": "https://developers.notion.com/docs/authorization"
     },
     {
       "title": "(Optional) Build the Marketplace listing",
@@ -51,7 +61,10 @@
   "nuances": [
     "Installation scope is set at creation and cannot be changed - internal or Selected workspaces only connections can never be listed.",
     "The long-standing console URL notion.so/my-integrations now redirects (301) to notion.so/developers/connections.",
-    "A rejected listing comes with emailed feedback; you can fix and resubmit."
+    "A rejected listing comes with emailed feedback; you can fix and resubmit.",
+    "Permissions are expressed as capabilities on the connection and shown to the user in the consent prompt, not as an OAuth scope string - so there is no scope parameter to get wrong or to narrow.",
+    "Personal access tokens are the shortcut for a single user: no OAuth flow, no page picker, and they act with that user's permissions. OAuth exists for the multi-workspace case.",
+    "Re-validated 2026-12-29: the listing claims were re-read and are unchanged (Any workspace installation scope for eligibility, 5-10 business days to hear back by email, status on Listings > Connections, /my-integrations still 301-redirecting to /developers/connections), and the guide was extended with the current authorization page: the authorize and token endpoints, the rotating refresh token, and the three credential types."
   ],
   "common_blockers": [
     {
@@ -89,11 +102,26 @@
       "claim": "https://www.notion.so/my-integrations redirects (HTTP 301) to https://www.notion.so/developers/connections, observed 2026-10-20 - older tutorials citing the former are outdated.",
       "source": "https://www.notion.so/my-integrations",
       "status": "reachability"
+    },
+    {
+      "claim": "The OAuth authorization URL is https://api.notion.com/v1/oauth/authorize with owner=user, client_id, redirect_uri and response_type=code, the consent prompt describes the connection's capabilities, and the code is exchanged with a POST to https://api.notion.com/v1/oauth/token authenticated with the client ID and secret.",
+      "source": "https://developers.notion.com/docs/authorization",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Refreshing an access token generates both a new access token and a new refresh token from the same token endpoint, so the returned refresh token replaces the previous one.",
+      "source": "https://developers.notion.com/docs/authorization",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Notion documents three credential types: internal connection tokens for a single workspace, personal access tokens created by a user in the Developer portal with no OAuth flow and no page picker, and OAuth integrations whose installation scope is a specific set of workspaces or any workspace.",
+      "source": "https://developers.notion.com/docs/authorization",
+      "status": "docs-supported"
     }
   ],
   "uncertainties": [
     "Notion does not publish what percentage of listings are approved or common rejection reasons beyond the general categories (brand/trademark, quality, baseline criteria)."
   ],
   "generated": false,
-  "last_validated": "2026-10-20"
+  "last_validated": "2026-12-29"
 }
