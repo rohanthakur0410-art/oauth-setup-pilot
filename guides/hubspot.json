@@ -9,7 +9,7 @@
   "approval": {
     "required": true,
     "kind": "HubSpot Ecosystem Quality team manual review (for Marketplace listing)",
-    "wait": "initial review within 10 business days; full review and feedback process up to 60 days",
+    "wait": "initial review within 10 business days; full review and feedback process up to 60 days from the time feedback is shared",
     "notes": "Only one app may be in review at a time - additional submissions while one is being processed are automatically rejected.",
     "requirement": "conditional",
     "wait_basis": "documented",
@@ -43,6 +43,11 @@
       "source": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements"
     },
     {
+      "title": "Document scopes in Shared data, and check the AI connector rule",
+      "detail": "Every object selected in the app's OAuth scopes has to be documented in the listing's Shared data section, and requesting both read and write for an object means advertising the sync as bi-directional. If the app primarily connects HubSpot to external generative AI tools, it counts as an AI connector and must require user-level permissions or be built on HubSpot's MCP Server to be listable at all.",
+      "source": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements"
+    },
+    {
       "title": "Submit and work the feedback loop",
       "detail": "The Ecosystem Quality team completes an initial review within 10 business days and contacts you about incorrect, misleading, or incomplete information. The entire review and feedback process should take no more than 60 days from when feedback is shared.",
       "source": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements"
@@ -61,7 +66,10 @@
     "Only one app per account can be in review at a time; extra submissions are automatically rejected.",
     "HubSpot crawls every URL in your listing; broken or login-gated links delay review.",
     "Pricing in the listing must match your website, and only plans that include the integration may be listed.",
-    "AI connector apps must require user-level permissions or be built with HubSpot's MCP Server."
+    "AI connector apps must require user-level permissions or be built with HubSpot's MCP Server.",
+    "The AI connector rule is the one most likely to surprise an agent builder: an app that mainly pipes HubSpot into an external generative AI tool must require user-level permissions or run on HubSpot's MCP Server to be listed.",
+    "The 60-day outer bound is measured from the moment HubSpot shares feedback, not from submission, so a fast first review is what starts that clock.",
+    "Re-validated 2026-12-30: every listing claim was re-read and still holds - three active unique installs from unaffiliated production accounts with activity in the past 30 days, OAuth as the sole authorization method with one app ID, live URLs verified by the HubSpot Crawler, and one submission at a time. Added the AI connector rule, the classic CRM cards cutoff (2025-06-16) and the Shared data scope-documentation requirement, and corrected the 60-day clock to start when feedback is shared."
   ],
   "common_blockers": [
     {
@@ -94,7 +102,7 @@
   ],
   "evidence": [
     {
-      "claim": "Listings are manually reviewed by the HubSpot Ecosystem Quality team; the initial review completes within 10 business days and the entire review and feedback process should take no more than 60 days from when feedback is shared.",
+      "claim": "Listings are manually reviewed by the HubSpot Ecosystem Quality team; the initial review completes within 10 business days, and the entire app review and feedback process should take no more than 60 days from the time feedback is shared.",
       "source": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",
       "status": "docs-supported"
     },
@@ -122,11 +130,26 @@
       "claim": "https://developers.hubspot.com/ returns HTTP 200 unauthenticated (observed 2026-10-20); creating an app itself requires a developer account login.",
       "source": "https://developers.hubspot.com/",
       "status": "reachability"
+    },
+    {
+      "claim": "If an app is an AI connector - an app that primarily connects HubSpot to external generative AI tools - it must require user-level permissions by setting access to user-level, or be built with HubSpot's MCP Server, in order to be listed.",
+      "source": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Listed apps cannot use classic CRM cards, which HubSpot stopped supporting on 2025-06-16, and apps on a developer platform version that HubSpot has announced as unsupported cannot be listed at all.",
+      "source": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The listing's Shared data section must be accurate and reflect the OAuth scopes the app requests, with every object selected in those scopes documented there and read-write object scopes advertised as bi-directional data sync.",
+      "source": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",
+      "status": "docs-supported"
     }
   ],
   "uncertainties": [
     "The listing requirements page does not state whether private (non-Marketplace) distribution of a public OAuth app needs any approval - teams distributing outside the Marketplace should confirm current terms."
   ],
   "generated": false,
-  "last_validated": "2026-10-20"
+  "last_validated": "2026-12-30"
 }
