@@ -1,0 +1,182 @@
+{
+  "app_name": "Docusign",
+  "slug": "docusign",
+  "website": "https://www.docusign.com",
+  "developer_console": "https://developers.docusign.com/",
+  "generated": false,
+  "last_validated": "2026-12-31",
+  "summary": "Docusign separates two questions that most providers blur: which OAuth flow your app needs, and whether your integration is allowed into production at all. There are four documented flows - confidential authorization code with a client secret, public authorization code without one, implicit, and JWT Grant for service integrations that act without a user present - and each has different consequences for tokens: the authorization-code flows return an 8-hour access token and a refresh token, while JWT Grant returns no refresh token and instead relies on consent granted once, through Docusign Admin for an organization or individually by a user. The gate is Go-Live: promoting an integration key to production copies the key but not its secrets or redirect URIs, so those have to be configured again, and it requires a paid production account, an integration classification, and in the Developer Console flow a one-time account identity verification. Public integrations also need the Docusign Partner Program, and embedded ones need ISV Embed licensing.",
+  "requirements": [
+    "A Docusign developer account and a paid production account to manage the integration in production (ISV partners may qualify for a free management account through the partner program)",
+    "Administrator or developer access to the production account, with access to each API the app uses",
+    "OAuth 2.0 authentication and the correct integration classification selected before Go-Live can start",
+    "For the Developer Console Go-Live flow: account-level identity verification, completed once",
+    "For a public integration: membership of the Docusign Partner Program; for an embedded integration: ISV Embed partner licensing",
+    "For JWT Grant: consent granted by an organization admin through Docusign Admin, and individual consent for users outside that domain"
+  ],
+  "steps": [
+    {
+      "title": "Pick the OAuth flow before writing code",
+      "detail": "Docusign documents four: confidential authorization code (client secret required), public authorization code (no secret, for apps that cannot keep one), implicit, and JWT Grant. The authorization-code flows need the user present when the session starts and return a refresh token; JWT Grant does not need the user present and is the flow for service integrations that act on behalf of a user long-term.",
+      "source": "https://developers.docusign.com/platform/auth/"
+    },
+    {
+      "title": "Request the scopes each API needs",
+      "detail": "Every authentication request must carry one or more scopes, and scopes are typically specific to a single Docusign API - the signature scope for signature operations, and so on. Requesting the right scopes at consent time avoids a second consent round later, which is expensive with JWT because consent is granted out of band.",
+      "source": "https://developers.docusign.com/platform/auth/"
+    },
+    {
+      "title": "Handle the 8-hour access token and the refresh token",
+      "detail": "The confidential and public authorization code flows return an access token with a lifetime of eight hours by default plus a refresh token for renewing it, which suits integrations whose users log in on a near-daily basis. Where users log in daily, Docusign documents requesting a special extended scope instead of leaning on refresh alone.",
+      "source": "https://developers.docusign.com/platform/auth/authcode/"
+    },
+    {
+      "title": "For service integrations, implement JWT Grant and plan consent",
+      "detail": "JWT Grant posts a signed JWT asserting the integration's identity and the user to be impersonated. It returns no refresh token, so the integration mints new tokens as needed after consent. Consent comes two ways and both may be needed: admin consent through Docusign Admin for an organization's users, and individual consent for people outside that domain, such as contractors.",
+      "source": "https://developers.docusign.com/platform/auth/jwt/"
+    },
+    {
+      "title": "Choose an integration classification",
+      "detail": "The classification determines both the Go-Live process and production billing: private custom integration for internal use, third-party integration key when a partner integration needs its own key, public integration when multiple Docusign customers authorize it with their own accounts, and embedded integration when Docusign capabilities are embedded in your product through your own account. Public requires the Docusign Partner Program and embedded requires ISV Embed licensing, so the classification is a commercial decision as much as a technical one.",
+      "source": "https://developers.docusign.com/platform/go-live/"
+    },
+    {
+      "title": "Complete identity verification, then submit Go-Live",
+      "detail": "In the Developer Console Go-Live flow, most accounts must complete account-level identity verification once before an app can be submitted; after that the prompt is replaced by the promotion step. Go-Live requires a paid production account, admin or developer access and access to every API the app uses, plus OAuth 2.0 and a selected classification.",
+      "source": "https://developers.docusign.com/platform/go-live/"
+    },
+    {
+      "title": "Expect the key to be copied, not the configuration",
+      "detail": "Go-Live copies the integration key to production rather than moving it, so the same key keeps working in the demo environment. Configuration such as client secrets and redirect URIs is not copied, so they have to be set up again in production - a step that is easy to miss because the key itself already works.",
+      "source": "https://developers.docusign.com/platform/go-live/"
+    },
+    {
+      "title": "Track the Go-Live status rather than guessing",
+      "detail": "An app's Go-Live status runs through Not started, Ready to submit, Pending approval, In Review, Declined and App is live. Manual reviews are typically completed within 24-48 hours, and an app that does not meet the criteria is returned for updates before resubmission.",
+      "source": "https://developers.docusign.com/platform/go-live/"
+    }
+  ],
+  "human_must_do": [
+    "Hold a paid production account and admin or developer access to it",
+    "Choose the integration classification, knowing public needs the Partner Program and embedded needs ISV Embed licensing",
+    "Complete account-level identity verification once before submitting Go-Live",
+    "Re-enter secrets and redirect URIs in production after promotion",
+    "Arrange admin consent for JWT integrations, and individual consent for users outside the organization's domain"
+  ],
+  "agent_can_do": [
+    "Implement whichever OAuth flow fits, including JWT Grant with signed assertions",
+    "Refresh the 8-hour access token in the authorization-code flows",
+    "Map each API to the scopes it requires before the first consent",
+    "Detect a production misconfiguration that is really an uncopied secret or redirect URI",
+    "Watch the Go-Live status and prepare the resubmission when an app is declined"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The integration works in the demo environment but fails in production with authentication errors.",
+      "solution": "Go-Live copies the integration key but not its secrets or redirect URIs. Configure those again in the production environment; the key itself is shared between both."
+    },
+    {
+      "problem": "JWT Grant tokens stop working for a new organization.",
+      "solution": "JWT Grant has no refresh token and depends on consent. An organization's admin has to grant consent through Docusign Admin, and users outside that domain need individual consent."
+    },
+    {
+      "problem": "Go-Live cannot be started.",
+      "solution": "An integration classification must be selected first, and the status stays at Not started until it is. The production account also has to be paid, with access to every API used."
+    },
+    {
+      "problem": "The Go-Live submission is blocked before review.",
+      "solution": "Most accounts need account-level identity verification once in the Developer Console flow; the submission prompt only appears after it is complete."
+    },
+    {
+      "problem": "A public integration cannot be promoted.",
+      "solution": "Public integrations require membership of the Docusign Partner Program, and embedded integrations require ISV Embed partner licensing - neither is a code change."
+    },
+    {
+      "problem": "An app is declined during Go-Live.",
+      "solution": "Declined means the integration needs additional manual review or information. Manual reviews are typically completed within 24-48 hours, and the app is returned for updates before resubmission."
+    }
+  ],
+  "nuances": [
+    "Go-Live is the part people underestimate: the integration key is copied to production, so it appears to work, while the secrets and redirect URIs are not copied and quietly do not exist there.",
+    "Docusign is unusual in offering a JWT Grant for service integrations with no refresh token at all; tokens are minted on demand after consent, which shifts the hard part from token storage to obtaining and keeping consent.",
+    "Consent for JWT has two shapes - admin consent through Docusign Admin for an organization, and individual consent for users outside that domain - and Docusign says integrations may need to support both.",
+    "The integration classification is a commercial gate as much as a technical one: public integrations need the Partner Program and embedded integrations need ISV Embed licensing before Go-Live is even possible.",
+    "Review is fast compared with the marketplace-style providers in this library: manual reviews are typically completed within 24-48 hours, and the identity verification is a one-time step.",
+    "The Developer Console Go-Live experience is documented as open beta, so the promotion path itself is still changing; the legacy Apps and Keys process is described separately for existing integrations."
+  ],
+  "uncertainties": [
+    "Whether every Go-Live submission is manually reviewed, or only flagged ones, is not stated on the page reviewed; the status table includes both Pending approval and In Review.",
+    "Resource limits that an app must meet before Go-Live are referenced but not enumerated on the pages reviewed.",
+    "The lifetime of a JWT Grant access token is not stated on the page reviewed; only the authorization-code lifetime of eight hours is documented.",
+    "Terms of the Docusign Partner Program and ISV Embed licensing, including cost, were not reviewed here."
+  ],
+  "difficulty_reason": "Each individual flow is standard OAuth, but the integration has more decision points than most: four flows with different token behaviour, a consent model for JWT that involves other people, a classification that decides which commercial programme applies, a promotion step that copies the key but not the configuration, and an identity check before submission. Getting the flow right is a day; getting the app into production is the real work.",
+  "difficulty": "medium",
+  "setup_time": "an afternoon to implement a flow and test in the demo environment; Go-Live adds identity verification, a classification decision and a review that is typically 24-48 hours once submitted",
+  "approval": {
+    "required": true,
+    "requirement": "conditional",
+    "kind": "Nothing is reviewed to build in the demo environment, but production use requires Go-Live, which is a promotion with requirements and a status workflow that includes manual review. Public integrations additionally require the Docusign Partner Program and embedded integrations require ISV Embed licensing.",
+    "wait": "Manual Go-Live reviews are typically completed within 24-48 hours; the identity verification step is performed once.",
+    "notes": "Go-Live needs a paid production account, admin or developer access, access to each API used, OAuth 2.0 and a selected integration classification. The integration key is copied rather than moved, and secrets and redirect URIs must be configured again in production.",
+    "wait_basis": "documented",
+    "wait_short": "none to build; Go-Live review typically 24-48 hours, after a one-time identity verification"
+  },
+  "evidence": [
+    {
+      "claim": "Docusign documents four OAuth scenarios - Confidential Authorization Code Grant, Public Authorization Code Grant, Implicit Grant and JWT Grant - plus OAuth for Docusign Connect for validating Connect notification messages.",
+      "source": "https://developers.docusign.com/platform/auth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The authorization-code grants require the user to be present at session start and provide a refresh token, with the confidential variant requiring a secret key and the public variant not; JWT Grant does not require the user to be present and suits service integrations managing many users.",
+      "source": "https://developers.docusign.com/platform/auth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Each authentication request must include one or more scopes, and each scope is typically specific to a Docusign API.",
+      "source": "https://developers.docusign.com/platform/auth/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The confidential authorization code flow returns an access token with a lifetime of eight hours by default and a refresh token for renewal, and Docusign documents requesting a special extended scope for integrations whose users log in daily.",
+      "source": "https://developers.docusign.com/platform/auth/authcode/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "JWT Grant is used for service integrations, posts a signed JWT asserting credentials and the user to be impersonated, and does not grant a refresh token.",
+      "source": "https://developers.docusign.com/platform/auth/jwt/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "JWT integrations may need to support both admin consent through Docusign Admin for an organization's users and individual consent for users outside that domain, such as contractors.",
+      "source": "https://developers.docusign.com/platform/auth/jwt/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Go-Live copies the integration key to the production environment rather than moving it, and configuration such as secrets and redirect URIs is not copied automatically and must be configured separately in production.",
+      "source": "https://developers.docusign.com/platform/go-live/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Go-Live requires a paid production account with administrator or developer access and access to each API used, an app that meets applicable API resource limits, OAuth 2.0 authentication, and the correct integration classification.",
+      "source": "https://developers.docusign.com/platform/go-live/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Integration classifications are private custom integration, third-party integration key, public integration (which requires joining the Docusign Partner Program) and embedded integration (which requires ISV Embed partner licensing).",
+      "source": "https://developers.docusign.com/platform/go-live/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The Developer Console Go-Live process requires account-level identity verification for most accounts before submitting an app to be copied to production, and the check is performed once.",
+      "source": "https://developers.docusign.com/platform/go-live/",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Go-Live status values are Not started, Ready to submit, Pending approval, In Review, Declined and App is live, and manual reviews are typically completed within 24-48 hours.",
+      "source": "https://developers.docusign.com/platform/go-live/",
+      "status": "docs-supported"
+    }
+  ]
+}
