@@ -13,7 +13,7 @@ Built for the Composio APM Integrations take-home assignment.
 
 ## Library
 
-39 source-validated setup guides. Each library row also shows how long ago that guide's sources were last re-read, and anything past 60 days is flagged stale, so a reader can see which claims are due for re-checking rather than trusting a date they never saw. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
+40 source-validated setup guides. Each library row also shows how long ago that guide's sources were last re-read, and anything past 60 days is flagged stale, so a reader can see which claims are due for re-checking rather than trusting a date they never saw. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
 
 | App | Difficulty | Approval | Wait |
 | --- | --- | --- | --- |
@@ -27,6 +27,7 @@ Built for the Composio APM Integrations take-home assignment.
 | [Canva](guides/canva.json) | medium | conditional | no duration published by policy - Canva says it cannot give an average or expected review time; Marketplace listing typically within a week of release |
 | [DigitalOcean](guides/digitalocean.json) | easy | not-required | no review; public clients can register programmatically with no console visit |
 | [Discord](guides/discord.json) | easy | conditional | no review to register; scale-gate timelines undocumented |
+| [Docusign](guides/docusign.json) | medium | conditional | none to build; Go-Live review typically 24-48 hours after a one-time identity verification; public integrations also need the Partner Program |
 | [Dropbox](guides/dropbox.json) | easy | conditional | creation self-serve; production review timeline undocumented, with a 2-week application deadline after 50 linked users |
 | [Figma](guides/figma.json) | medium | conditional | none private; undocumented for public |
 | [GitHub](guides/github.json) | easy | not-required | none |
