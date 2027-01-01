@@ -1,0 +1,177 @@
+{
+  "app_name": "Intercom",
+  "slug": "intercom",
+  "website": "https://www.intercom.com",
+  "developer_console": "https://developers.intercom.com/",
+  "generated": false,
+  "last_validated": "2027-01-01",
+  "summary": "Intercom splits the work cleanly: an app that only touches your own workspace uses an access token and never faces a review, while an app that any customer installs is a public app and is reviewed by Intercom whether or not it is listed in the App Store. The OAuth side is short - client credentials from the Developer Hub, HTTPS-only redirect URLs, a regional authorization host per data-residency region, and a single token exchange that returns a bearer token with no refresh token and no expiry field in the documented response. The real cost is the review: a submission needs a listing, an end-to-end video showing the OAuth flow and every piece of functionality, test credentials if your service needs a paid account, and scopes that match what the app actually does.",
+  "requirements": [
+    "An Intercom workspace and an app created in the Developer Hub",
+    "The client ID and client secret from the app's Basic Information page",
+    "At least one HTTPS redirect URL (plain HTTP is not accepted)",
+    "Scopes chosen to match the app's functionality, since they are reviewed with the app",
+    "For a public app: an end-to-end demo video covering the OAuth flow and all functionality, plus test account credentials if the app needs a paid subscription to use"
+  ],
+  "steps": [
+    {
+      "title": "Decide between an access token and OAuth",
+      "detail": "If the app only reads or writes data in your own paid Intercom workspace, it is a private app and an access token is enough - no OAuth flow and no review. OAuth is for public apps that act on other customers' workspaces. Asking a customer for their access token instead of implementing OAuth is against Intercom's terms and can get API access revoked.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication"
+    },
+    {
+      "title": "Configure redirect URLs, HTTPS only",
+      "detail": "Redirect URLs are set in the app and must use HTTPS; the redirect is expected to travel over TLS. Multiple URLs are allowed and the first is the default, so you can register testing and production endpoints together and choose per request with the redirect_uri parameter after approval.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth"
+    },
+    {
+      "title": "Send the user to the right regional authorization host",
+      "detail": "The authorization URL is app.intercom.com/oauth with client_id and state - but the host is regional: app.intercom.com for US, app.eu.intercom.com for EU and app.au.intercom.com for Australia. Picking the wrong host for the customer's data region is a silent source of confusion, so map it explicitly.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth"
+    },
+    {
+      "title": "Exchange the code for a bearer token",
+      "detail": "POST the code, client_id and client_secret to https://api.intercom.io/auth/eagle/token. The documented response returns token_type Bearer plus token and access_token, and includes no refresh token and no expiry field - so the integration stores one long-lived bearer token per customer rather than managing refreshes. A 401 with Unauthorized Code means the code value in the exchange is wrong.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth"
+    },
+    {
+      "title": "Request only the scopes the app really uses",
+      "detail": "Scopes are granular and product-shaped (read users, write users, read conversations, write conversations, read and write events, and so on), and they go up for review with the app, so an over-broad request is a review risk rather than a convenience. Apps using Canvas Kit also get certain scopes selected automatically and cannot deselect them.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth"
+    },
+    {
+      "title": "Understand who an access token belongs to",
+      "detail": "An access token is issued to the teammate who installed the app or last regenerated the token, and its reach is limited by that teammate's own conversation access on top of the app's permissions. That makes the installing teammate a real dependency: if their access narrows, the integration's effective access narrows with it.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication"
+    },
+    {
+      "title": "Submit for review - listed and unlisted alike",
+      "detail": "Both listed and unlisted public apps go through review. Submission happens in the Test and publish section of the Developer Hub: complete the listing details, fill in the app description, and upload an end-to-end video. The video has to show the OAuth flow and all of the app's functionality, and the team uses it to judge whether the requested scopes match what the app does. Broken or unclear links, or marketing-format images that are wrong, cause rejection and a resubmission.",
+      "source": "https://developers.intercom.com/docs/publish-to-the-app-store/review-publish-your-app"
+    },
+    {
+      "title": "Expect feedback by email and in-app, with no published timeline",
+      "detail": "Once review starts, the teammates who created the app and who submitted it get notifications by email and in the Messenger when feedback or approval arrives. Intercom does not publish a review duration on the page reviewed, so plan for an unknown wait rather than a number.",
+      "source": "https://developers.intercom.com/docs/publish-to-the-app-store/review-publish-your-app"
+    }
+  ],
+  "human_must_do": [
+    "Create the app in the Developer Hub and record the client ID and secret",
+    "Register HTTPS redirect URLs, including a production one",
+    "Choose scopes that match the app's real functionality, knowing they will be reviewed",
+    "Record the end-to-end video covering the OAuth flow and every feature",
+    "Provide test account credentials if the app needs a paid subscription to evaluate",
+    "Submit the app for review, listed or unlisted"
+  ],
+  "agent_can_do": [
+    "Implement the OAuth authorization and token exchange against the correct regional host",
+    "Store one bearer token per customer and handle reinstallation when a token stops working",
+    "Map each API call to the narrowest scope that supports it",
+    "Script the demo video so it shows consent, scopes in use and each feature",
+    "Draft the listing copy and the app description for submission"
+  ],
+  "common_blockers": [
+    {
+      "problem": "The authorization flow works for US customers but not EU or Australian ones.",
+      "solution": "Intercom uses regional authorization hosts - app.intercom.com, app.eu.intercom.com and app.au.intercom.com. Send each customer to the host for their data region."
+    },
+    {
+      "problem": "The redirect URL is rejected.",
+      "solution": "Redirect URLs must use HTTPS. Register the production URL in the app, and remember the first registered URL is the default when redirect_uri is omitted."
+    },
+    {
+      "problem": "The token exchange returns 401 with Unauthorized Code.",
+      "solution": "The code value in the POST body is wrong or already used. Re-read the callback parameters and exchange the code exactly as received."
+    },
+    {
+      "problem": "The app is rejected over scope mismatch.",
+      "solution": "Scopes are reviewed against the video and the app's real functionality. Narrow the requested scopes, and show in the video exactly where each one is used."
+    },
+    {
+      "problem": "The app is rejected over links or images.",
+      "solution": "Broken or unclear installation links and images that are not in marketing format are a common cause of rejection. Fix both before resubmitting."
+    },
+    {
+      "problem": "An integration silently loses access.",
+      "solution": "Access tokens belong to the teammate who installed or last regenerated them and are bounded by that teammate's conversation access. Reinstall or regenerate with a teammate whose access matches what the integration needs."
+    }
+  ],
+  "nuances": [
+    "Intercom is one of the few providers here with regional authorization hosts: the OAuth entry point differs by data-residency region (US, EU, Australia), so the region is part of the integration design rather than a detail.",
+    "The documented token exchange returns a bearer token with no refresh token and no expiry field, so the integration stores one long-lived token per customer - the same shape as Mailchimp, and unusual among the providers in this library.",
+    "Private apps skip review entirely: an access token for your own workspace needs no submission at all, which makes Intercom one of the cheapest providers here for an internal integration.",
+    "Unlisted public apps are still reviewed. Being outside the App Store changes discovery, not the gate.",
+    "Access tokens are scoped to the teammate who installed or regenerated them, so an integration's effective permissions can shrink when that person's access changes - a support problem that looks like a bug.",
+    "The review depends on a video that demonstrates every feature and the OAuth flow, and scopes are judged against it, so an incomplete video is a rejection rather than a note."
+  ],
+  "uncertainties": [
+    "No review duration is published on the page reviewed; Intercom describes the notification flow but not a timeline.",
+    "Whether OAuth tokens ever expire, or can be revoked from the app side, is not stated on the pages reviewed; the documented exchange returns no expiry field and no refresh token.",
+    "Rate limits for the Intercom API were not reviewed here.",
+    "Whether a listed app needs a fresh review for every update, or only for updates that change functionality or scopes, is not stated on the page reviewed."
+  ],
+  "difficulty_reason": "The OAuth implementation is short - one authorization URL, one token exchange, no refresh handling - so the mechanics are easy. What lifts it to medium is the review path for anything public: an HTTPS-only redirect setup, region-specific hosts, scopes judged against a video of every feature, test credentials for paid services, and a rejection loop that is easy to enter on presentation details.",
+  "difficulty": "medium",
+  "setup_time": "under an hour for a private app with an access token; a public app adds the listing, the demo video and a review with no published duration",
+  "approval": {
+    "required": true,
+    "requirement": "conditional",
+    "kind": "Private apps that only touch your own workspace need no review at all. Any public app - installed by other customers - is reviewed by Intercom whether it is listed in the App Store or unlisted.",
+    "wait": "Intercom does not publish a review duration on the page reviewed. Feedback and approval arrive by email and in the Messenger, so the wait is unknown rather than bounded.",
+    "notes": "A submission needs a complete listing, an end-to-end video that shows the OAuth flow and all functionality, and test credentials when the app needs a paid subscription. Scopes are reviewed against that video, and broken links or wrong-format images cause rejection and resubmission.",
+    "wait_basis": "unknown",
+    "wait_short": "none for a private app; every public app is reviewed, listed or not, with no published duration"
+  },
+  "evidence": [
+    {
+      "claim": "An access token is for apps accessing your own Intercom workspace (a private app), while OAuth is for public apps that access other people's Intercom data.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Access tokens are issued to the teammate who installed the app or last regenerated the token, and access is limited by that teammate's conversation access in addition to the app's permissions; asking users for their access token instead of implementing OAuth is against Intercom's terms and may result in revoked API access.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Redirect URLs must use HTTPS because the redirect communicates over TLS/SSL, multiple redirect URLs can be added with the first as default, and after approval the redirect_uri parameter selects which one to use.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The authorization URL is app.intercom.com/oauth with client_id and state, with regional equivalents at app.eu.intercom.com/oauth for the EU and app.au.intercom.com/oauth for Australia.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "The authorization code is exchanged with a POST to https://api.intercom.io/auth/eagle/token carrying code, client_id and client_secret, and a successful response contains token_type Bearer plus token and access_token, with no refresh token or expiry field documented.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Only the scopes the app needs should be requested because they are reviewed with the app submission, and apps using Canvas Kit have certain scopes automatically selected that cannot be deselected.",
+      "source": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Apps installed and used by any Intercom customer with access to their workspace data are public apps and must be reviewed by Intercom, while private apps that only access your own paid workspace data do not require a review.",
+      "source": "https://developers.intercom.com/docs/publish-to-the-app-store/review-publish-your-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Both listed and unlisted public apps must be submitted for review, and submission requires completing the listing and an end-to-end video showing the OAuth flow and the app's functionality.",
+      "source": "https://developers.intercom.com/docs/publish-to-the-app-store/review-publish-your-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "Test account credentials or setup instructions are required when the app needs a subscription or account with your service, and broken or unclear links or images that are not in marketing format lead to rejection and resubmission.",
+      "source": "https://developers.intercom.com/docs/publish-to-the-app-store/review-publish-your-app",
+      "status": "docs-supported"
+    },
+    {
+      "claim": "After submission, the teammates who created the app and who submitted the review receive notifications by email and in the Messenger when feedback or approval is given.",
+      "source": "https://developers.intercom.com/docs/publish-to-the-app-store/review-publish-your-app",
+      "status": "docs-supported"
+    }
+  ]
+}
