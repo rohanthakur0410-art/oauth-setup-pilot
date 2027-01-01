@@ -13,7 +13,7 @@ Built for the Composio APM Integrations take-home assignment.
 
 ## Library
 
-40 source-validated setup guides. Each library row also shows how long ago that guide's sources were last re-read, and anything past 60 days is flagged stale, so a reader can see which claims are due for re-checking rather than trusting a date they never saw. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
+41 source-validated setup guides. Each library row also shows how long ago that guide's sources were last re-read, and anything past 60 days is flagged stale, so a reader can see which claims are due for re-checking rather than trusting a date they never saw. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
 
 | App | Difficulty | Approval | Wait |
 | --- | --- | --- | --- |
@@ -34,6 +34,7 @@ Built for the Composio APM Integrations take-home assignment.
 | [GitLab](guides/gitlab.json) | easy | not-required | none |
 | [Google APIs](guides/google.json) | medium | conditional | minutes to several weeks, scope-dependent |
 | [HubSpot](guides/hubspot.json) | medium | conditional | 10 business days to ~60 days if listed |
+| [Intercom](guides/intercom.json) | medium | conditional | none for a private app; every public app is reviewed, listed or not, with no published duration |
 | [Linear](guides/linear.json) | easy | optional | none for public installs; undocumented for directory listing |
 | [LinkedIn](guides/linkedin.json) | medium | conditional | Page admin verification documented at 30 days; LinkedIn product approvals undocumented (restricted APIs: no fixed timeline) |
 | [Mailchimp](guides/mailchimp.json) | easy | conditional | none to build or connect users; Marketplace listing needs the Integration Partner Program, with no published timeline |
