@@ -82,7 +82,16 @@ def index(request: Request):
     guides = load_library()
     for g in guides:
         g["fresh"] = guide_freshness(g.get("last_validated"))
-    return templates.TemplateResponse(request=request, name="index.html", context={"guides": guides})
+    ages = [g["fresh"]["days"] for g in guides if g["fresh"]["days"] is not None]
+    stats = {
+        "total": len(guides),
+        "stale": sum(1 for g in guides if g["fresh"]["stale"]),
+        "oldest_days": max(ages) if ages else None,
+        "no_review": sum(1 for g in guides
+                         if (g.get("approval") or {}).get("requirement") == "not-required"),
+    }
+    return templates.TemplateResponse(request=request, name="index.html",
+                                      context={"guides": guides, "stats": stats})
 
 
 @app.get("/guides/{slug}", response_class=HTMLResponse)
