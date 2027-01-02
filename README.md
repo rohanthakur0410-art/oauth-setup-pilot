@@ -13,7 +13,7 @@ Built for the Composio APM Integrations take-home assignment.
 
 ## Library
 
-41 source-validated setup guides. Each library row also shows how long ago that guide's sources were last re-read, and anything past 60 days is flagged stale, so a reader can see which claims are due for re-checking rather than trusting a date they never saw. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
+41 source-validated setup guides. Each library row also shows how long ago that guide's sources were last re-read, and anything past 60 days is flagged stale, so a reader can see which claims are due for re-checking rather than trusting a date they never saw. The library page states the same thing in one line at the top - how many guides are past 60 days, how old the oldest sources are, and how many providers need no review at any tier - so the state of the library is visible before reading a single guide. Approval is rated separately from difficulty: `not-required` means no review at any tier, `optional` means a review only for an optional listing, `conditional` means a review gates some scale or distribution path. Wait is the documented review wait, or `undocumented`/`none` where the provider does not commit to one.
 
 | App | Difficulty | Approval | Wait |
 | --- | --- | --- | --- |
