@@ -15,6 +15,7 @@
 
 <section>
   <h2>Library - rated guides</h2>
+  <p class="meta-line libstats" id="libstats">{{ stats.total }} guides &middot; {% if stats.stale %}{{ stats.stale }} with sources past 60 days{% else %}none past 60 days{% endif %} &middot; oldest sources re-read {% if stats.oldest_days is not none %}{{ stats.oldest_days }} days ago{% else %}unknown{% endif %} &middot; {{ stats.no_review }} need no review at any tier</p>
   <label class="visually-hidden" for="filter">Filter library apps</label>
   <input id="filter" type="text" placeholder="filter" oninput="filterGuides()" class="filter">
   <p id="nomatch" class="nomatch" hidden>No library app matches that filter. Clear it, or investigate the app live above.</p>
