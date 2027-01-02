@@ -96,6 +96,24 @@ def test_freshness_rendered():
     print("freshness rendered OK")
 
 
+def test_library_stats():
+    """The landing page states the library's freshness in one line; it must be true."""
+    c = TestClient(app)
+    lib = c.get("/")
+    assert lib.status_code == 200
+    guides = load_library()
+    ages = [guide_freshness(g.get("last_validated"))["days"] for g in guides]
+    ages = [a for a in ages if a is not None]
+    assert f"{len(guides)} guides" in lib.text, "library count missing from the stats line"
+    assert f"oldest sources re-read {max(ages)} days ago" in lib.text, "oldest age wrong"
+    stale = sum(1 for g in guides if guide_freshness(g.get("last_validated"))["stale"])
+    if stale:
+        assert f"{stale} with sources past 60 days" in lib.text
+    else:
+        assert "none past 60 days" in lib.text
+    print("library stats OK")
+
+
 def test_parsers():
     lp = _DDGParser()
     lp.feed('<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fdocs">x</a>')
@@ -175,6 +193,7 @@ if __name__ == "__main__":
     test_library_consistency()
     test_freshness()
     test_freshness_rendered()
+    test_library_stats()
     test_parsers()
     test_routes()
     test_error_paths()
